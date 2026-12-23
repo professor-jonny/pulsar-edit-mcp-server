@@ -1,0 +1,7 @@
+{
+  "name": "Run after jobs-start.json (a new session): the job is still listed as running",
+  "steps": [
+    { "tool": "command-status", "args": {}, "expect": { "contains": ["Start-Sleep -Seconds 120", "running"] }, "save": { "job": "\"jobId\": ?\"([^\"]+)\"(?=[^}]*running)" } },
+    { "tool": "command-status", "args": { "jobId": "{{job}}", "kill": true, "wait": 10000 } }
+  ]
+}

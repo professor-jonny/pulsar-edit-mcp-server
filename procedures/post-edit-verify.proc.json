@@ -1,0 +1,9 @@
+{
+  "description": "Syntax-check a file, list diagnostics, then show the edit stats",
+  "vars": { "file": "lib/mcp-registration.js" },
+  "steps": [
+    { "tool": "run-command", "name": "syntax of {{file}}", "args": { "command": "node --check {{file}}" }, "assert": { "exitCode": 0 }, "on_fail": "abort" },
+    { "tool": "get-diagnostics", "name": "linter messages", "args": { "filePath": "{{file}}" }, "assert": { "contains": "\"messageCount\": 0" } },
+    { "tool": "get-edit-stats", "name": "edit stats", "args": {} }
+  ]
+}

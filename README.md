@@ -6,20 +6,24 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 > **Beta software**  --  tested but not production-hardened. Bug reports and suggestions are welcome.
 
-## Status (version 0.25.0)
+## Status (version 0.26.0)
 
 | | |
 |---|---|
-| Tools | 53 in the tool catalogue (34 on by default, 19 in groups that are off by default), plus `run-command`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
+| Tools | 55 in the tool catalogue (36 on by default, 19 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin` (turn one on with `enable-group`, no restart needed) |
-| Tool definitions | about 43,000 JSON characters served by `tools/list` (measured 2026-11-19, down from about 63,000 on 2026-11-18) |
-| Source | `lib/` has 52 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 68 test files, 5,926 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tool definitions | about 53,000 JSON characters served by `tools/list` for 51 tools (measured 2026-12-24 with the settings in use then) |
+| Source | `lib/` has 60 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
+| Tests | 83 test files, 6,188 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (the XW items from the Xbox adapter field test, R-items, H-items) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
 Recent changes worth knowing about (details in the CHANGELOG):
 
+- `execute` runs a short JavaScript program in a sandbox that calls the tools and returns only what it needs; `batch` runs a fixed list of calls.
+- `run-command` has `background:true` (read it with `command-status`), `window:true`, and git checkpoints before each command.
+- `@//name` in the chat panel runs a saved procedure with no model.
+- The server accepts connections from this computer only, and edit tools refuse a file that is not valid UTF-8.
 - `replace` takes `edits:[{old_str,new_str},...]` for several literal edits in one all-or-nothing step, with `dryRun` and `backup:true`.
 - Whole-line `replace`, `apply-patch` and end-of-file `insert` keep each line's own LF or CRLF ending, in files with mixed endings too.
 - `apply-patch` was fixed and live-tested: fuzzy rescue, `confirm:true`, and a refusal if the file changed since the preview.
@@ -142,7 +146,7 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | `get-selection` | The selected text and its range |
 | `insert-function-doc` | Insert a kernel-doc skeleton above a function (kernel `.c`/`.h` only) |
 
-### File operations (4)
+### File operations (6)
 
 | Tool | Description |
 |---|---|
@@ -150,8 +154,10 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | `list-project-functions` | Every function definition with line numbers |
 | `file-line-count` | A file's line count without loading it |
 | `replace-across-files` | Literal find and replace across project files. The first call previews; `confirm:true` commits. Edits go through buffers (undo kept) and each file is saved; a failed save is reported as `NOT SAVED` or `PARTLY SAVED` |
+| `batch` | Run up to 25 tool calls in order in one request; stops at the first failure unless `stopOnError:false` |
+| `execute` | Run a short JavaScript program (QuickJS sandbox: no files, process or network) that calls the tools with `call`/`tryCall`, with loops and filtering; only the return value and `log()` lines come back. Edits and commands included, one call at a time; a client cancel stops it. Limits: `timeoutMs`, `maxToolCalls`, `maxOutputChars` |
 
-Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-project-path`, and `run-command` (see [Command Output panel](#command-output-panel)).
+Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-project-path`, and `run-command` with `command-status` (see [Command Output panel](#command-output-panel)).
 
 ### File admin (5, off by default)
 
@@ -248,7 +254,13 @@ An LLM chat interface (when an API key is set) and a live display of tool activi
 
 ## Command Output panel
 
-`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds.
+`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds. `background:true` returns a job id at once (timeout default 10 minutes, stdin closed, the same destructive-command approval); `command-status` returns the state, exit code and new output, can wait up to 45 seconds or kill the job, and lists the jobs when no id is given. Jobs are forgotten, and killed, when Pulsar restarts.
+
+When the working folder is in a git repository, the files (ignored ones excepted) are first snapshotted to a `refs/mcp/checkpoints/` ref, without touching your staging or branch. The result's `gitCheckpoint` gives the restore command.
+
+`run-command` with `window:true` also shows a background job in its own console window (Windows only, view only). To replay a list of checks against the running server, without a model: `node test/live/run.js test/live/smoke.json`. A script can also be run by name with variables (`node test/live/run.js find-line needle=beta`) and can use `if` and `on_fail` steps; the header of `lib/procedures.js` gives the format. In the chat panel, `@//name` runs `procedures/name.proc.json` from the first project folder directly, with no model.
+
+The server accepts connections from this computer only (`127.0.0.1` and `::1`).
 
 - **Before the command:** every open editor is checkpointed and modified buffers are saved so the shell sees current content. A buffer that cannot be saved does not stop the command; it is listed in `notSavedBeforeRun`.
 - **Output** goes live to the Command Output panel (a dockable pane), not the chat. You can type into the running process's stdin there, or close stdin, for commands that wait for input. `showOutput:false` keeps a noisy command out of the panel; do not use that for anything that might prompt.
@@ -257,7 +269,7 @@ An LLM chat interface (when an API key is set) and a live display of tool activi
 
 > **Security warning:** `run-command` has unrestricted shell access. The destructive-command check is pattern-based and not exhaustive: commands that do damage indirectly (`patch`, `robocopy /purge`, output redirection, PowerShell scripts) are not caught, and it can match harmless commands that contain the words. If the panel cannot be opened a matching command is blocked. Run Pulsar in a sandboxed or virtual environment when this tool is on.
 
-Known limits of `run-command` (tracked in TODO.md): no background mode yet, so a command over the timeout is killed; the pre-run save covers all open buffers, not only the project's; the approval wait is not reported clearly to the caller.
+Known limits of `run-command` (tracked in TODO.md): a foreground command over the timeout is killed (use `background:true`); the pre-run save covers all open buffers, not only the project's; the approval wait is not reported clearly to the caller.
 
 ## Emergency revert
 
@@ -283,7 +295,13 @@ Saving files under `lib/` restarts the server, so use `node test/check.js` (synt
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 68 files, 5,926 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 83 files, 6,188 checks, 0 failing.
+
+To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
+
+## Files that are not UTF-8
+
+Pulsar reads such a file lossily, so saving an edit would replace the bad bytes. The edit tools refuse, naming the first bad byte. Change the encoding in Pulsar's status bar, or pass `allowInvalidUtf8:true` to accept the loss.
 
 ## Editing the repository's files (encoding)
 

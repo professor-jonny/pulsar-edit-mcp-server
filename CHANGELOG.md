@@ -1,8 +1,122 @@
 # pulsar-edit-mcp-server — Work Tracking
 
-> Package version: **0.25.0** (was 0.24.0). 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+> Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
 
 > Last audited against live code: 2026-11-03, latest pass: the regex work of 2026-10-28 to 2026-11-03 -- regex removed from every edit tool (TODO R2a), the `sed` change-report fix (R4i), the POSIX regex layer of the search tools with its `extended` parameter and grep syntax mode (R4g step 1, R4e, R4j), and `wordRegexp` and `lineRegexp` (R4g step 2), each live-verified after a restart, with the matching checked against real GNU grep 3.11 (`test/grep-oracle/`) and GNU sed 4.9 (`test/sed-oracle/`); not probed live: `find-text` and a positive `search-functions` match (both need an active editor) -- see the top five entries; the entries between them and 2026-10-25 were not re-audited in this pass; previous audit, 2026-10-25, latest pass: the `sed` tool rewrite (TODO R4a to R4d, 2026-10-18 to 2026-10-25, running real GNU sed 4.9 scripts, live-verified after a restart together with its scope hints and one real commit), the `replace-block` wording fix (R1l), the `replace-function-body` description fix (R1m) and the README and tool catalogue updates, each live-verified after a restart where it touches running code -- see the top entries; the entries between them and 2026-10-17 were not re-audited in this pass; previous audit, 2026-10-17, latest pass: the `replace` follow-up work of 2026-10-16 and 2026-10-17 (multi-line `fragment:true` spans, the cheap retry, and the outside-scope and mid-line failure handling, TODO R1a to R1i, plus the `matchSpan` move, R1f), each marked live-verified after a restart in its own entry -- see the top entries; the entries dated 2026-10-14 to 2026-10-16 below them were not re-audited in this pass; previous audit, 2026-10-12, latest pass: Stages 4 and 5 (`replace-all` and `sed` on pure planners), the engine failure-reason work of 2026-10-11 and the 2026-10-12 message fixes, all live-verified -- see the three top entries; previous audit, 2026-10-10, latest pass: the named-group replacement bug fixed in `replace-all`, `sed` and `replace-across-files` (new helper `unpackReplaceArgs`, live-verified after a restart), plus the Stage 2 tests and golden captures and the Stage 3 matcher `lib/edit-match.js` (pure, not wired) -- see the top entry; Stage 1 of the same plan (2026-10-09) is the entry just below it. Previous audit, 2026-10-08, latest pass: `replace` gained opt-in part-line mode (`fragment:true`) and two unit test files, both mutation-checked, live-verified after restarts -- see the 2026-10-08 entry below the Stage 1 one. Previous audit, 2026-09-30, latest pass: stats coverage and the stats panel completed (20 previously uncounted tools added to the schema, `replace`/`delete` and a Kernel group added to the panel, silent-counting defects fixed), stats side live-verified after a restart -- see the top two entries. Previous audit, 2026-09-27 (latest pass: `fuzzyWhitespace` now reindents on commit for `replace`, live-verified; audited and confirmed this is NOT shared across all engine tools -- `replace_block`/`replace_function_body` no-op by design, `applyEditSpan` and `str_replace`'s own commit path do not get it at all -- see the top entry.) Previous audit, 2026-09-24 (latest pass: S4e closed match-only, with Section 3's commit half deliberately not wired; the stats double-count fixed and live-verified; `_s4e_section3_fragment.js` header, README and this file corrected -- see the top entry. Earlier the same day: S4e: Section 2 (scope resolution) confirmed wired since 2026-09-23 and live-verified, including its `occurrence`-default ambiguity fix; `str_replace`'s `allSymbols is not defined` ReferenceError -- the real reason committed edits sat unsaved in the buffer -- fixed and live-verified after a restart, all 7 standing suites 213/213 clean; Section 3 wired and live-verified earlier the same day; see the second entry below. Earlier 2026-09-23 audit follows, where the "Sections 2 and 3 remain unwired" wording is now historical.) Previous audit, 2026-09-23 (S4e: Section 1 (dry-run preview) wired into `mcp-registration.js` and fully live-verified after a restart — all 7 standing tests clean, `get-diagnostics` 0/0/0, and a real live dry-run + commit through the actual edited code both confirmed the expected `🔍 DRY RUN`/`❯` output; Sections 2 and 3 remain unwired (bug-fixed, unit-tested, policy-approved from an earlier session — 2 confirmed bugs found+fixed: Section 3's wrong import path, Section 2's per-hint-type wording gaps plus a nonexistent `candidates` field fixed as `raw`; both open policy questions answered by the user: Section 1's marker/header byte-change approved, Section 3's two-hits-per-line counting confirmed correct; all 3 sections unit-tested clean 33/10/10 against real or mocked engine code); S4d: `buildReplacePreview`, the shared replace-style dry-run preview builder in `match-engine.js`, confirmed live-verified after a restart — 6/6 standing tests clean before and after, plus a new 16/16 functional test run directly against the real live module; still a pure addition, not wired into any tool yet; S4c: audit found `str_replace` already had sectionHint/preprocBlock/preprocSide, logHintFailure, and occurrence-on-hint from an earlier session; fixed the one confirmed remaining gap — `fuzzyWhitespace` forwarding on the afterString/beforeString scope-narrowing call — live; the structural "str_replace still doesn't call resolveScope() itself" gap remains, recommended to fold into S4e; S4b: new pure `lib/fragment-match.js` character-span matcher + `applyEditSpan` in `lib/match-engine.js`, additive only, not wired into any live tool yet, 29/29 new tests plus all 5 standing tests still clean — NOT live-restart-tested since nothing calls it yet; S4a: `str_replace` now delegates its own inline rescue to `lib/recover.js`, live-verified after a restart across all five `profiledMatch`/`partialMatchRescue` branches; S4 shared failure diagnosis and counters for `insert`/`delete`/`replace-block`, `delete` Mode 4 fuzzy/regex flags, the S4 regex row fix, per-line `^`/`$` anchors and the drift/exact-outside-scope wording changes all live-verified; `insert` `afterContent`/`beforeContent` now forward `regex`/`fuzzyContent` too, live-verified 2026-09-22 after a restart (closing the gap found the same day); the S3 identifier-boundary helper is unit-tested and not wired into any tool; earlier: engine occurrence safety S1, S2, S2b, S2c and S2d, hint-gap closure for `delete`/`read`, stats-counting fixes, and `retryOnFail` all live-verified; `apply-patch` dryRun-default shipped but NOT live-verified — see below)
+## Version 0.26.0: `execute` added to the tool catalogue (2026-12-24)
+
+- `execute` was registered but missing from `lib/tool-catalogue.js`, so `list-tools` did not show it. Added (group `fileOps`), and the `fileOps` setting's description now names `batch` and `execute`.
+- README brought up to date for 0.26.0.
+## `get-edit-stats` shows the miss counters of `batch` and `execute` (2026-12-24; live-verified after a restart, as is the catalogue entry below)
+
+- `misses.stepFailed` (`batch`) and `misses.scriptFailed` / `misses.cancelled` (`execute`) were counted and saved but not shown, because these tools are left out of the headline totals. They now appear in the tool's own block; the totals are unchanged.
+- Test: `test/get-edit-stats.compact.test.js` block 6.
+## `execute`: stops on a client cancel, and names failed calls (2026-12-24; cancel live-verified with `node test/live/cancel.js`)
+
+- A cancel from the client now stops the script and no further call starts. A call already running finishes. The reply says `execute cancelled.` and counts as `misses.cancelled`, not `scriptFailed`.
+- A failed call whose message the script did not pass on (a `call` nobody awaited, or an ignored `tryCall`) is listed under `Failed calls:` (at most 5). Before, only the count was shown.
+- Tool handlers now get `ctx.signal`, the request's abort signal.
+- Not covered: a `run-command` already started by the script keeps running after a cancel, and `batch` does not stop on a cancel.
+- Test: `test/execute.test.js` cases 18 to 20.
+## New tool `execute`: a short JavaScript program that calls the other tools (XW22 step 4, 2026-12-24; live-verified)
+
+- `execute` runs `code` in QuickJS (WebAssembly, new dependency `quickjs-emscripten` 0.32.0). The program has no `require`, `process`, files or network; `call(name, args)` and `tryCall(name, args)` reach the server's tools through the same wrapped handler as a direct call, edits and commands included. Only the return value and `log()` lines come back.
+- Limits: `timeoutMs` (default 50000), `maxToolCalls` (default 50, at most 200), `maxOutputChars` (default 20000), 64 MB of memory. Calls run one at a time. A call still running at the timeout finishes; no new one starts.
+- QuickJS is loaded with `require`, not the package's own `import()`, so that it works in Pulsar.
+- `batch` cannot run `execute`, and `execute` cannot run `batch`, `execute` or `enable-group`.
+- Test: `test/execute.test.js`. Live: `node test/live/run.js execute`.
+- Step 3 (trying Claude Code's own Code Mode) was skipped (PJ): it runs only in an interactive terminal session with the Claude Code command line, which is not installed here.
+
+## Garbled icons and dashes in tool replies repaired (2026-12-24; replies live-verified with `run.js icons`, chat tip needs a restart)
+
+- 482 characters in `lib/mcp-registration.js` had been read as Windows-1252 and saved again (the run-command padlock showed as four odd characters). Restored, plus three icons in the `diff-preview` replies that had become `?`.
+- `test/fix-mojibake.js` (dry run unless `--write`) repairs a file; `test/mojibake.test.js` fails if a `lib/` file has such text again.
+- The chat panel tip now mentions procedures as well as shortcuts.
+
+## Tools with their own string `scope` work again (2026-12-24; live-verified)
+
+- `get-diagnostics`, `get-compiler-diagnostics` (`scope: "file"|"project"`) and `get-edit-stats` (`scope: "session"|"lifetime"|"both"`) refused every `scope` value with "scope must be an object", because the position-hint `scope` object check ran for all tools. `lib/tool-framework.js` now skips that check and the flattening for a tool that declares its own `scope`. Tools with the hint object behave as before.
+- Test: `test/tool-framework.own-scope.test.js`. Live: `node test/live/run.js own-scope`.
+
+## Named procedures run from the chat panel, with no model (G8 Tier 3, 2026-12-24; live-verified in the panel)
+
+- Typing `@//name` (optionally `var=value`) as the whole chat message runs `procedures/<name>.proc.json` from the first project folder and shows each step. No API key is needed. The `@//` picker lists procedures beside the `shortcuts.md` prompts.
+- The engine moved to `lib/procedures.js` and `test/live/run.js` uses it. New: `assert` (same as `expect`), `on_fail` of `"abort"`, `"continue"` or `"retry"` (a list of steps still works), `if` as `"a == b"` or `"a != b"`, and `{{exitCode}}`. No loops.
+- Example: `procedures/post-edit-verify.proc.json`, run with `run.js` on the running server (3 of 3; with a missing file it aborts). Test: `test/procedures.test.js`.
+
+## A background command can be watched in its own console window (2026-12-24; live-verified)
+
+- `run-command` takes `window:true` (implies `background`, Windows only). The job's output is written to `%TEMP%\mcp-job-*.log` and a PowerShell console follows that file (`lib/job-window.js`).
+- The console is view only: closing it does not stop the job. It stays open after the job ends until you close it. The log files are not deleted.
+- Test: `test/job-window.test.js`. `test/live/job-window.json` passed 3 of 3 on the running server.
+
+## Live test procedures take variables, conditions and clean-up steps (G8 Tier 3, 2026-12-24; live-verified)
+
+- `node test/live/run.js <name>` runs `test/live/<name>.json`. `var=value` on the command line overrides the script's `vars`; a `{{name}}` with no value fails the step instead of being sent to the tool.
+- A step may have `if` (`"passed"`, `"failed"` or `{ var, equals }`) and `on_fail` (steps run when it fails; the failure still counts). An unknown condition fails, so nothing is skipped by mistake. Skipped steps are counted apart.
+- Running a procedure from the chat panel came next: see the entry above.
+- Test: `test/live-runner.test.js` (17 checks). Example: `test/live/find-line.json`, run on the running server both ways (found, and `needle=gamma`); `smoke.json` still passes 22 of 22.
+
+## A tool can be called in a test, with no HTTP and no Pulsar (G8 Tier 2, 2026-12-24)
+
+- `test/harness.js`: `createHarness()` registers the real tools against a mock editor and buffer in a temp project folder; `callTool(name, args, mockEditor)` checks the arguments as `batch` does and returns the tool's result. Stats are paused and the package folder is a temp one, so nothing reaches `session/`.
+- The mock has no grammar and no linter: symbols come from the regex finder. It proves tool logic, not Pulsar behaviour, so `test/live/run.js` is still the check for that.
+- Test: `test/harness.test.js` (11 checks). No `lib/` file changed, so no restart is needed.
+## Edit tools refuse a file that is not valid UTF-8 (R2h, 2026-12-23)
+
+- Pulsar's buffer decodes such a file lossily, so any edit and save replaced each bad byte with U+FFFD, silently. The write tools now check the bytes on disk first and refuse, naming the byte, offset and line (`lib/utf8-guard.js`). `allowInvalidUtf8:true` overrides. A buffer opened in another encoding in Pulsar is left alone.
+- `write-file` is guarded only with `overwrite:true`. `replace-across-files` skips such files and lists them in `skipped` (no override there). A UTF-16 file opened as UTF-8 is refused too.
+- Test: `test/utf8-guard.test.js`. `test/live/utf8-guard.json` passed 6 of 6 on the running Pulsar; the `replace-across-files` skip was probed live after a restart.
+
+## One-letter C functions are found (2026-12-23; live-verified after a restart)
+
+- `replace-function-body` on a `.c` file said "No functions detected" for `int f(void)`: the regex symbol finder dropped one-letter names in C (it allowed them in JS only). Test: `test/tree-sitter-symbols.short-c-name.test.js`; S16 in `tree-sitter-symbols.test.js`, which asserted the old rule, now asserts the new one. Live script: `test/live/c-functions.json`.
+## Pulsar's parser is now really used for symbols (2026-12-23; live-verified after a restart)
+
+- The tree-sitter symbol path had never returned anything here: Pulsar's `captures()` wrapper throws when given no second argument, and our `catch` turned that into an empty list, so every language ran on the regex finder. It now passes `{}`.
+- With it working: C/C++ definitions span the whole `function_definition` (a return type on its own line is included, prototypes are skipped); a definition on the first row no longer stretches to the end of the file; names only the regex finder knows (`registerTool`) are merged in.
+- `replace-function-body` reads the name from line 2 of `newBody` when line 1 is only a type.
+- Effect to expect: more symbols than before (class methods, for one), so `occurrence` counts and symbol lists can differ.
+- Test: `test/tree-sitter-symbols.parser-path.test.js`. `test/live/c-functions.json` passed 12 of 12 in a fresh session on the running Pulsar.
+
+## The server listens on this computer only (2026-12-23; live-verified after a restart)
+
+- `app.listen(port)` accepted connections from the whole network, with no authentication seen in the request handling. It now binds `127.0.0.1` and `::1` only (`lib/listen-local.js`). A client on another machine can no longer connect. Needs a Pulsar restart. Test: `test/listen-local.test.js`.
+
+## `batch` tool (XW22 step 2) and the live test runner (G8 tier 1) (2026-12-23)
+
+- `batch` runs up to 25 tool calls in order (`calls: [{ tool, args }]`), stopping at the first failed step unless `stopOnError:false`. No interpreter. Each step is validated against the tool's schema and goes through the same wrapped handler as a direct call, so ignore rules and the destructive-command approval still apply. A client that asks for approval per tool sees only `batch`. In the `fileOps` group.
+- `node test/live/run.js <script.json> [port]` replays a script against the running server and checks `matched`, `exitCode`, `messageCount`, `contains`, `notContains`; `{{tmp}}` and `save` pass values between steps. `test/live/smoke.json` covers F2, G1, XW7 and `batch` (22 of 22 passed on the running server).
+- Fixed: every new MCP session reloads `mcp-registration.js` and calls its `deactivate()`, which killed all background jobs. The job store now lives in `lib/command-jobs.js` and jobs are killed only when the package closes. Live-verified after a restart (`test/live/jobs-start.json`, then `jobs-survive.json`).
+
+## `run-command` git checkpoints (TODO G1) (2026-12-23; live-verified)
+
+- When the working folder is in a git repository, `run-command` first snapshots it (tracked and untracked files, not ignored ones) to `refs/mcp/checkpoints/<ms>` and returns `gitCheckpoint: { ref, restore }`. Restore a file with `git restore --source=<ref> -- <path>`.
+- This replaces the TODO's `git add -A` before and after each command, which would have overwritten partial staging and lost the recovery point. The index, branch, HEAD and working tree are not touched. The newest 50 checkpoints are kept; an unchanged tree reuses the last one.
+- `git` is taken from PATH, then GitHub Desktop, Git for Windows or Pulsar's bundled copy (`lib/git-checkpoint.js`). No git or no repository: nothing happens. A git error is reported in `gitCheckpoint.error` and the command still runs.
+- Not built: the optional session-end commit.
+- Test: `test/git-checkpoint.test.js`.
+
+## Occurrence retry (TODO F2) (2026-12-23; live-verified)
+
+- After an ambiguous anchor, `insert({ filePath, occurrence:N })` alone now re-runs the failed call at match N. No need to resend `new_str` or the anchor. The failure text says so.
+- One-shot, same file only. Cleared by any other `insert` result or a commit to that file by any tool. A retry that fails again (N past the last match) can be corrected. A fresh ambiguous call with no `occurrence` still refuses, and with nothing pending a bare `occurrence` call is refused as before.
+- Framework feature `retryOccurrence` (`lib/tool-framework.js`). Also on `delete`, `replace` and `replace-function-body` (the same bare `{ filePath, occurrence }` call). `delete`'s ambiguous `startContent` and `replace-function-body`'s duplicate-name reply now return `matched:false, ambiguous:true`; `newBody` is optional in the schema, and the handler refuses a real call without it. All four count `retryMerges`, `retryMergeHits`, `retryMergeFails`.
+- Test: `test/tool-framework.occurrence-retry.test.js`.
+
+## `run-command` background mode and the new `command-status` tool (TODO XW7) (2026-12-23; start, poll and kill live-verified)
+
+- Why: a full build takes about as long as a tool call may last, so builds were killed by the timeout.
+- `run-command` with `background:true` returns a `jobId` at once. The pre-flight and the destructive-command approval are the same as before. The timeout then defaults to 10 minutes, stdin is closed (a prompt gets end of file), and output still streams to the Command Output panel.
+- `command-status` (new, group `fileOps`): state, exit code and the output since the last call; `wait` (up to 45 s), `kill`, `all`; no `jobId` lists the jobs. A separate tool rather than a mode of `run-command`, following the design rules.
+- Kill and timeout end the whole process tree (`taskkill /T /F` on Windows). `deactivate()` kills running jobs. At most 8 run at once. Each stream keeps its last 100,000 characters and a reply says `truncated` when something was lost.
+- After a job ends, open files it changed are reloaded, but never over unsaved edits.
+- New module `lib/command-jobs.js`; new test `test/command-jobs.test.js` (seen failing first). Stats key `command_status`. `node test/check.js`: 69 test files, 5,957 checks, 0 failing.
+## Ghost window fixed upstream in `linter-bundle` (TODO H14) (2026-12-23; no change in this repository)
+
+- The window that stayed stuck half-closed after one click on X was an upstream bug: `linter-bundle` 2.6.2 called `instance.deleteLinter` after `deactivate()` had set `instance` to null (reported as https://github.com/asiloisad-pulsar/linter-bundle/issues/6).
+- PJ reports it fixed upstream. Checked in the installed copy: version 2.6.3, where the provider's disposal returns early once the package has been deactivated, so the local one-line guard is no longer needed.
+- Not re-run for this entry: the Explorer-open-then-X test.
 ## README and LLM-FAILURE-MODES brought up to date (2026-11-19)
 
 - Why: PJ asked for both documents to show the server as it is now, without references to old tools and numbers.

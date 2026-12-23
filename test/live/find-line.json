@@ -1,0 +1,11 @@
+{
+  "name": "Example procedure: vars, if and on_fail. node test/live/run.js find-line [needle=beta]",
+  "vars": { "file": "{{tmp}}\\notes.txt", "needle": "beta" },
+  "steps": [
+    { "tool": "write-file", "name": "make the file", "args": { "filePath": "{{file}}", "text": "alpha\nbeta\n" } },
+    { "tool": "grep-file", "name": "look for {{needle}}", "args": { "filePath": "{{file}}", "query": "{{needle}}" }, "expect": { "contains": "\"matchCount\":1" },
+      "on_fail": [ { "tool": "read", "name": "show the file", "args": { "filePath": "{{file}}" } } ] },
+    { "tool": "replace", "name": "only when it was found", "if": "passed", "args": { "filePath": "{{file}}", "old_str": "{{needle}}", "new_str": "found", "fragment": true }, "expect": { "notContains": "\u274C" } },
+    { "tool": "close-file", "name": "tidy up", "args": { "filePath": "{{file}}" } }
+  ]
+}

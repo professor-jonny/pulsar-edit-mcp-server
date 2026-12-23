@@ -110,6 +110,14 @@ if (typeof es.shapeStatsReport === 'function') {
     const both = JSON.stringify(shape(full, { scope: 'both' })).length;
     ok('4 even scope both is under 15% of the old size (' + both + ' chars)', both < oldSize * 0.15, String(both));
   } else ok('4 buildReport / editStats / lifetimeStats are exported', false);
+
+  // 6 : tools left out of the headline totals (batch, execute) still show their own miss counters
+  if (typeof es.buildReport === 'function') {
+    const r = es.buildReport({ batch: { hits: 3, fails: {}, misses: { stepFailed: 2 } }, execute: { hits: 4, fails: {}, misses: { scriptFailed: 1, cancelled: 1 } } }, 'session');
+    ok('6 batch shows its failed steps', r.batch && r.batch.misses && r.batch.misses.stepFailed === 2, JSON.stringify(r.batch));
+    ok('6 execute shows scriptFailed and cancelled', r.execute && r.execute.misses && r.execute.misses.scriptFailed === 1 && r.execute.misses.cancelled === 1, JSON.stringify(r.execute));
+    ok('6 they stay out of the group totals', !r._shellGroup || r._shellGroup.misses === 0, JSON.stringify(r._shellGroup));
+  }
 }
 
 console.log(pass + ' passed, ' + bad + ' failed');

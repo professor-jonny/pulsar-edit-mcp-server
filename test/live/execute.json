@@ -1,0 +1,8 @@
+{
+  "name": "execute runs a script in QuickJS inside Pulsar (read only)",
+  "steps": [
+    { "tool": "execute", "name": "filter a search", "args": { "code": "const r = await call('grep-file', { filePath: 'lib/execute.js', query: 'function' }); return 'matches=' + r.json.matchCount + ' require=' + typeof require;" }, "expect": { "contains": ["matches=", "require=undefined", "1 tool call(s) (grep-file), 0 failed"] } },
+    { "tool": "execute", "name": "a failure stops the script", "args": { "code": "await call('missing-tool'); return 'not reached';" }, "expect": { "isError": true, "contains": "No enabled tool named" } },
+    { "tool": "execute", "name": "endless loop is stopped", "args": { "code": "while (true) {}", "timeoutMs": 500 }, "expect": { "isError": true, "contains": "timed out" } }
+  ]
+}

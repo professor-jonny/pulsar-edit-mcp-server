@@ -1,0 +1,11 @@
+{
+  "name": "R2h: edit tools refuse a file that is not valid UTF-8",
+  "steps": [
+    { "tool": "run-command", "name": "make a Latin-1 file", "args": { "command": "[IO.File]::WriteAllBytes('{{tmp}}\\latin1.txt', [byte[]](0x63,0x61,0x66,0xE9,0x20,0x6F,0x6E,0x65,0x0A)); 'made'" }, "expect": { "contains": "made" } },
+    { "tool": "replace", "name": "edit is refused", "args": { "filePath": "{{tmp}}\\latin1.txt", "old_str": "one", "new_str": "two", "fragment": true }, "expect": { "contains": "not valid UTF-8" } },
+    { "tool": "run-command", "name": "bytes untouched", "args": { "command": "'[' + (([IO.File]::ReadAllBytes('{{tmp}}\\latin1.txt') | ForEach-Object { $_.ToString('X2') }) -join ' ') + ']'" }, "expect": { "contains": "[63 61 66 E9 20 6F 6E 65 0A]" } },
+    { "tool": "replace", "name": "override edits", "args": { "filePath": "{{tmp}}\\latin1.txt", "old_str": "one", "new_str": "two", "fragment": true, "allowInvalidUtf8": true }, "expect": { "notContains": "not valid UTF-8" } },
+    { "tool": "grep-file", "name": "edit landed", "args": { "filePath": "{{tmp}}\\latin1.txt", "query": "two" }, "expect": { "contains": "two" } },
+    { "tool": "close-file", "args": { "filePath": "{{tmp}}\\latin1.txt" } }
+  ]
+}

@@ -1,4 +1,4 @@
-﻿.DS_Store
+.DS_Store
 npm-debug.log
 node_modules
 package-lock.json
@@ -7,3 +7,5 @@ package-lock.json
 
 # Runtime data — machine-specific, not for version control
 session/
+# private reference manual (contains secrets)
+XPP protocol project/communication_protocol_v62.md

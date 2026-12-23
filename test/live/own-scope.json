@@ -1,0 +1,8 @@
+{
+  "name": "tools with their own string scope accept it (read only; never reset stats)",
+  "steps": [
+    { "tool": "get-diagnostics", "name": "scope project", "args": { "scope": "project" }, "expect": { "notContains": "scope must be an object" } },
+    { "tool": "get-edit-stats", "name": "scope session", "args": { "scope": "session", "tool": "run_command" }, "expect": { "notContains": "scope must be an object" } },
+    { "tool": "get-compiler-diagnostics", "name": "compiler scope file (project scope compiles every C file and can pass the client timeout)", "args": { "scope": "file", "filePath": "lib/procedures.js" }, "expect": { "notContains": "scope must be an object" } }
+  ]
+}

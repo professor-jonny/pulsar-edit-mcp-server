@@ -1,7 +1,7 @@
 {
   "name": "pulsar-edit-mcp-server",
   "main": "./lib/pulsar-edit-mcp-server",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Pulsar Editor MCP server — exposes editor tools to LLM clients via the Model Context Protocol",
   "keywords": [
     "mcp",
@@ -47,6 +47,7 @@
     "highlight.js": "^11.11.1",
     "ignore": "^7.0.5",
     "marked": "^11.2.0",
+    "quickjs-emscripten": "^0.32.0",
     "zod": "^3.25.67"
   },
   "devDependencies": {
@@ -141,7 +142,7 @@
           "type": "boolean",
           "default": true,
           "title": "File Operation Tools",
-          "description": "get-project-files, list-project-functions, file-line-count, replace-across-files"
+          "description": "get-project-files, list-project-functions, file-line-count, replace-across-files, batch, execute"
         },
         "diagnostics": {
           "type": "boolean",

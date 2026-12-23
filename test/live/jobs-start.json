@@ -1,0 +1,6 @@
+{
+  "name": "Run this, then jobs-survive.json: a background job must outlive the session that started it",
+  "steps": [
+    { "tool": "run-command", "args": { "command": "Start-Sleep -Seconds 120", "background": true }, "expect": { "contains": "running" } }
+  ]
+}

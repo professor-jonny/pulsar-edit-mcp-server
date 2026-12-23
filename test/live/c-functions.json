@@ -1,0 +1,17 @@
+{
+  "name": "C function detection (the one-letter case needs a Pulsar restart after 2026-12-23)",
+  "steps": [
+    { "tool": "write-file", "args": { "filePath": "{{tmp}}\\long.c", "text": "int compute(void)\n{\n  return 1;\n}\n\nint compute(void)\n{\n  return 2;\n}\n" } },
+    { "tool": "write-file", "args": { "filePath": "{{tmp}}\\short.c", "text": "int f(void)\n{\n  return 1;\n}\n\nint f(void)\n{\n  return 2;\n}\n" } },
+    { "tool": "replace-function-body", "name": "long name", "args": { "filePath": "{{tmp}}\\long.c", "newBody": "int compute(void)\n{\n  return 3;\n}" }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "replace-function-body", "name": "one-letter name", "args": { "filePath": "{{tmp}}\\short.c", "newBody": "int f(void)\n{\n  return 3;\n}" }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "write-file", "args": { "filePath": "{{tmp}}\\split.c", "text": "static int\ncompute(void)\n{\n  return 1;\n}\n" } },
+    { "tool": "run-command", "args": { "command": "Start-Sleep -Seconds 3" } },
+    { "tool": "replace-function-body", "name": "return type on its own line", "args": { "filePath": "{{tmp}}\\split.c", "newBody": "static int\ncompute(void)\n{\n  return 3;\n}" }, "expect": { "contains": "compute", "notContains": "not found" } },
+    { "tool": "get-file-summary", "name": "no doubled type line", "args": { "filePath": "{{tmp}}\\split.c" }, "expect": { "contains": "\"line\": 1", "notContains": "static int static" } },
+    { "tool": "run-command", "name": "file content", "args": { "command": "'[' + ((Get-Content '{{tmp}}\\split.c') -join '|') + ']'" }, "expect": { "contains": "[static int|compute(void)|{|  return 3;|}]" } },
+    { "tool": "close-file", "args": { "filePath": "{{tmp}}\\split.c" } },
+    { "tool": "close-file", "args": { "filePath": "{{tmp}}\\long.c" } },
+    { "tool": "close-file", "args": { "filePath": "{{tmp}}\\short.c" } }
+  ]
+}

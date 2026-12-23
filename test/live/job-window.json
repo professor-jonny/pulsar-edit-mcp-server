@@ -1,0 +1,8 @@
+{
+  "name": "run-command window:true opens a console that follows the job (Windows). Close the window by hand afterwards.",
+  "steps": [
+    { "tool": "run-command", "name": "start a job with a window", "args": { "command": "foreach ($i in 1..8) { 'window test line ' + $i; Start-Sleep -Seconds 1 }", "window": true }, "expect": { "contains": ["\"window\": ", "mcp-job-"] }, "save": { "job": "\"jobId\": \"([^\"]+)\"" } },
+    { "tool": "command-status", "name": "the job finishes", "args": { "jobId": "{{job}}", "wait": 30000 }, "expect": { "contains": ["\"finished\"", "window test line 8"] } },
+    { "tool": "run-command", "name": "a console is following the log", "args": { "command": "(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.CommandLine -like '*MCP job output*-Wait*' } | Measure-Object).Count" }, "expect": { "exitCode": 0, "notContains": "\"stdout\": \"0" } }
+  ]
+}

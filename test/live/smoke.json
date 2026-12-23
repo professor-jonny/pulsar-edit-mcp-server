@@ -1,0 +1,27 @@
+{
+  "name": "F2, G1, XW7 and batch against the running server (Windows)",
+  "steps": [
+    { "tool": "write-file", "name": "scratch file", "args": { "filePath": "{{tmp}}\\probe.txt", "text": "alpha\nmark\nbeta\nmark\n" } },
+    { "tool": "insert", "name": "F2 ambiguous insert refuses", "args": { "filePath": "{{tmp}}\\probe.txt", "afterString": "mark", "new_str": "INSERTED" }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "insert", "name": "F2 bare occurrence retries", "args": { "filePath": "{{tmp}}\\probe.txt", "occurrence": 2 }, "expect": { "notContains": "\u274C" } },
+    { "tool": "read", "name": "F2 landed after the second mark", "args": { "filePath": "{{tmp}}\\probe.txt" }, "expect": { "contains": "INSERTED" } },
+    { "tool": "delete", "name": "F2 ambiguous delete refuses", "args": { "filePath": "{{tmp}}\\probe.txt", "startContent": "mark", "endContent": "INSERTED", "dryRun": true }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "delete", "name": "F2 delete retry", "args": { "filePath": "{{tmp}}\\probe.txt", "occurrence": 2 }, "expect": { "notContains": "\u274C" } },
+    { "tool": "write-file", "name": "scratch code file", "args": { "filePath": "{{tmp}}\\dup.js", "text": "function f() {\n  return 1;\n}\n\nfunction f() {\n  return 2;\n}\n" } },
+    { "tool": "run-command", "name": "let Pulsar parse the new file", "args": { "command": "Start-Sleep -Seconds 3" }, "expect": { "exitCode": 0 } },
+    { "tool": "replace-function-body", "name": "F2 duplicate function refuses", "args": { "filePath": "{{tmp}}\\dup.js", "newBody": "function f() {\n  return 3;\n}" }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "replace-function-body", "name": "F2 function retry", "args": { "filePath": "{{tmp}}\\dup.js", "occurrence": 2 }, "expect": { "notContains": "\u274C" } },
+    { "tool": "grep-file", "name": "F2 second function changed", "args": { "filePath": "{{tmp}}\\dup.js", "query": "return" }, "expect": { "contains": ["return 1", "return 3"], "notContains": "return 2" } },
+    { "tool": "close-file", "name": "tidy up code file", "args": { "filePath": "{{tmp}}\\dup.js" } },
+    { "tool": "replace", "name": "F2 ambiguous replace refuses", "args": { "filePath": "{{tmp}}\\probe.txt", "old_str": "mark", "new_str": "MARK2" }, "expect": { "matched": false, "contains": "occurrence:N" } },
+    { "tool": "replace", "name": "F2 replace retry", "args": { "filePath": "{{tmp}}\\probe.txt", "occurrence": 2 }, "expect": { "notContains": "\u274C" } },
+    { "tool": "batch", "name": "batch runs two calls", "args": { "calls": [ { "tool": "read", "args": { "filePath": "{{tmp}}\\probe.txt" } }, { "tool": "grep-file", "args": { "filePath": "{{tmp}}\\probe.txt", "query": "MARK2" } } ] }, "expect": { "contains": "2 run, 0 failed" } },
+    { "tool": "run-command", "name": "G1 make a repository", "args": { "command": "$env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path; git init -q", "cwd": "{{tmp}}" }, "expect": { "exitCode": 0 } },
+    { "tool": "run-command", "name": "G1 checkpoint is taken", "args": { "command": "$env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path; git status --porcelain", "cwd": "{{tmp}}" }, "expect": { "exitCode": 0, "contains": "refs/mcp/checkpoints/" } },
+    { "tool": "run-command", "name": "XW7 start a background job", "args": { "command": "Start-Sleep -Seconds 61", "cwd": "{{tmp}}", "background": true }, "save": { "job": "\"jobId\": \"([^\"]+)\"" } },
+    { "tool": "command-status", "name": "XW7 it is running", "args": { "jobId": "{{job}}" }, "expect": { "contains": "running" } },
+    { "tool": "command-status", "name": "XW7 kill it", "args": { "jobId": "{{job}}", "kill": true, "wait": 10000 }, "expect": { "notContains": "\"state\": \"running\"" } },
+    { "tool": "run-command", "name": "XW7 no process left behind", "args": { "command": "Start-Sleep -Seconds 2; @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like ('*Start-Sleep -Seconds ' + '61*') }).Count" }, "expect": { "contains": "\"stdout\": \"0\"" } },
+    { "tool": "close-file", "name": "tidy up", "args": { "filePath": "{{tmp}}\\probe.txt" } }
+  ]
+}

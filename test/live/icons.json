@@ -1,0 +1,7 @@
+{
+  "name": "tool replies show icons, not mis-decoded text",
+  "steps": [
+    { "tool": "get-structural-anchors", "name": "pin icon", "args": { "filePath": "lib/procedures.js" }, "expect": { "contains": "\ud83d\udccc SECTION BANNERS", "notContains": "\u00f0\u0178" } },
+    { "tool": "run-command", "name": "padlock line runs", "args": { "command": "'ok'" }, "expect": { "exitCode": 0, "notContains": "\u00f0\u0178" } }
+  ]
+}

@@ -282,10 +282,10 @@ check('S14 bare one-letter const with a nearby brace refused', !names(bare).incl
 const bare2 = ['let n = foo(1);', 'while (n) {', '}'].join('\n');
 check('S15 let n = call(...) refused', !names(bare2).includes('n'));
 
-// C files keep the old rule (no one-letter names).
+// C too (2026-12-23): 'int f(void)' was skipped, so replace-function-body found no function.
 const csrc = ['int f(void)', '{', '  return 0;', '}', 'int main(void)', '{', '  return 0;', '}'].join('\n');
 const cn = names(csrc, 'x.c');
-check('S16 C one-letter function still skipped, main found', !cn.includes('f') && cn.includes('main'), cn.join(','));
+check('S16 C one-letter function and main both found', cn.includes('f') && cn.includes('main'), cn.join(','));
 
 console.log(passed + ' passed, ' + failed + ' failed');
 if (failed) process.exitCode = 1;
