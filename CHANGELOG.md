@@ -4,15 +4,15 @@
 ## Version 0.27.0 (2026-12-25)
 
 - Version set in `package.json`, `package-lock.json`, README and TODO. README: the changes since 0.26.0 are at the top of "Recent changes", and the module count is 69.
-- Not live-checked yet: the entry below, the Cancel button (U3), the LLM server list (U4) and the stats panel row for shell commands (XW4).
+- Not live-checked yet: the naming of the linters in `verify-file`, the Cancel button (U3), the LLM server list (U4) and the stats panel row for shell commands (XW4).
 
 ## verify-file, and a file that does not compile no longer looks clean (G7 tier 3, R3s, 2026-12-25)
 
 - **New tool `verify-file`** (group `diagnostics`, on by default): structure, compiler (C/C++), linter and kernel style (`.c`/`.h`) of one file in one reply. It shows the problems on lines changed since the last git commit, or since a checkpoint (`since:'<name>'`); `since:'none'` takes the whole file, and so does a file outside git. Older problems are only counted. Compiler errors always show, because an edit can break a line that it did not touch. Style remarks are shown but do not count as problems.
-- A check that could not run (no compiler, no linter, linter still busy) is named as NOT CHECKED and never taken for a clean one.
+- A check that could not run (no compiler, no linter for the language, linter still busy) is named as NOT CHECKED and never taken for a clean one. The linters that ran are named. Found live: C files were called "linter: ok" although nothing had linted them, because `linter-gcc` only looks at the active tab, as you type or save.
 - **Fixed:** `get-compiler-diagnostics` reported 0 errors for a file with a missing header: gcc and cl write "fatal error" there, which was not recognised. A compiler that fails without a message we understand now gives an error too.
 - **R3s:** the failure text of the edit tools names the function that really holds the line. A call such as `start();` above the hit was taken for the function.
-- Code: `lib/verify-file.js`, `lib/compiler-check.js` (moved out of `mcp-registration.js`), `lintMessages` in `lib/lint-helpers.js`. Tests: `test/verify-file.test.js`, `test/fail-function-label.test.js`. Live check pending a Pulsar restart.
+- Code: `lib/verify-file.js`, `lib/compiler-check.js` (moved out of `mcp-registration.js`), `lintMessages` in `lib/lint-helpers.js`. Tests: `test/verify-file.test.js`, `test/lint-coverage.test.js`, `test/fail-function-label.test.js`. Live-verified 2026-12-25, except the naming of the linters.
 
 ## A run-command timeout now ends the program (H18, 2026-12-25)
 
