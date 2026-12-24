@@ -8,11 +8,11 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 ## Current status
 
 - Version: 0.26.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 120 test files, 6514 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 122 test files, 6543 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
-- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the "files changed by shell commands" line in the stats panel (XW4). Waiting for a restart: special characters in `run-command` (H10, H11), the shorter `delete` refusal (I1), `delete` staying inside the function that `inFunction` names (I3), the message changes of R2c and I4, a `run-command` timeout that ends the program (H18), and the short `command-status` job list.
+- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the "files changed by shell commands" line in the stats panel (XW4). Waiting for a restart: `verify-file` (G7 tier 3), the missing-header fix in `get-compiler-diagnostics` and the function names in failure texts (R3s).
 
 ## Working on this project
 
@@ -151,7 +151,6 @@ Diffs are already computed at edit time (`diffLines`), but only two things consu
 
 ### G7 - Post-edit structural integrity checks
 - [ ] **Tier 2:** token-stream state machine (about 15 token types, no AST): missing `break` in a switch, keyword not followed by a brace, unreachable code after `return`, duplicate `case` values. Not started (`struct-check.js` has no such checks).
-- [ ] **Tier 3:** `verify-file` tool: full-buffer struct + linter + style + compiler diagnostics in one call, warning only on new issues compared with a pre-edit snapshot. Not started (no such tool exists).
 
 ### Smaller features
 
@@ -214,7 +213,7 @@ Source: a long session on the XboxWirelessAdapter project (C sources on Windows,
 
 ### Token cost of the tool definitions
 
-- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 38,714 (42), see CHANGELOG.md; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
+- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 38,714 (42), 39,433 (43) with `verify-file`, see CHANGELOG.md; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
   - Move `insert-function-doc` to `kernelChecks` (it is for kernel C only).
   - Make the `group:` labels in `lib/mcp-registration.js` (`fileOps`, `kernelC`) match the catalogue. No token cost: the gate uses the catalogue group.
   - `get-compiler-diagnostics` `scope:'project'` and `get-includes-and-defines` read every open project and walk without a deadline.

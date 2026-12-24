@@ -10,11 +10,11 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 | | |
 |---|---|
-| Tools | 56 in the tool catalogue (34 on by default, 22 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
+| Tools | 57 in the tool catalogue (35 on by default, 22 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
-| Tool definitions | about 39,000 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
+| Tool definitions | about 39,400 JSON characters served by `tools/list` for the 43 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 67 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 120 test files, 6,514 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 122 test files, 6,543 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -191,10 +191,11 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 `undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts (saving server source files restarts it).
 
-### Diagnostics (3)
+### Diagnostics (4)
 
 | Tool | Description |
 |---|---|
+| `verify-file` | Structure, compiler, linter and kernel style of one file in one reply, showing only what is new since the last git commit or a checkpoint. A check that could not run is named, never taken for clean |
 | `get-diagnostics` | Live linter diagnostics from linter-bundle, no save needed |
 | `get-compiler-diagnostics` | Syntax check of the saved C/C++ file with gcc, clang or cl |
 | `check-struct` | Absolute brace, block-comment and `#if` balance of a file |
@@ -299,13 +300,13 @@ Saving files under `lib/` restarts the server, so use `node test/check.js` (synt
 | Edit planners | `replace-fragment.js`, `replace-all-plan.js`, `multi-edit-plan.js`, `patch-rescue.js`, `patch-utils.js`, `write-plan.js`, `raf-commit.js` |
 | sed and grep | `sed-parse.js`, `sed-run.js`, `sed-tool.js`, `posix-regex.js`, `search-engine.js` |
 | Reading and maps | `read-page.js`, `read-response.js`, `repo-map.js`, `tree-sitter-symbols.js`, `buffer-helpers.js`, `mcp-ignore.js` |
-| After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `naming-checker.js`, `lint-helpers.js` |
+| After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
 | State | `edit-stats.js`, `session-notes-store.js`, `preflight-save.js` |
 | Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js` |
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 120 files, 6,514 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 122 files, 6,543 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

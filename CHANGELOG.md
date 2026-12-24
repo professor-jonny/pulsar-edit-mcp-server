@@ -1,6 +1,14 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## verify-file, and a file that does not compile no longer looks clean (G7 tier 3, R3s, 2026-12-25)
+
+- **New tool `verify-file`** (group `diagnostics`, on by default): structure, compiler (C/C++), linter and kernel style (`.c`/`.h`) of one file in one reply. It shows the problems on lines changed since the last git commit, or since a checkpoint (`since:'<name>'`); `since:'none'` takes the whole file, and so does a file outside git. Older problems are only counted. Compiler errors always show, because an edit can break a line that it did not touch. Style remarks are shown but do not count as problems.
+- A check that could not run (no compiler, no linter, linter still busy) is named as NOT CHECKED and never taken for a clean one.
+- **Fixed:** `get-compiler-diagnostics` reported 0 errors for a file with a missing header: gcc and cl write "fatal error" there, which was not recognised. A compiler that fails without a message we understand now gives an error too.
+- **R3s:** the failure text of the edit tools names the function that really holds the line. A call such as `start();` above the hit was taken for the function.
+- Code: `lib/verify-file.js`, `lib/compiler-check.js` (moved out of `mcp-registration.js`), `lintMessages` in `lib/lint-helpers.js`. Tests: `test/verify-file.test.js`, `test/fail-function-label.test.js`. Live check pending a Pulsar restart.
+
 ## A run-command timeout now ends the program (H18, 2026-12-25)
 
 - **Timeout:** a direct `run-command` that reached its `timeout` ended only the shell. The program went on, and the reply waited for it: with a limit of 5 seconds the answer came after 30. The whole process tree is ended now, as background jobs already did, and the reply comes at once. Something the command itself started, for example with `Start-Process`, can be ended too; use `background:true` with a long `timeout` for work that must go on.
@@ -8,7 +16,7 @@
 - `command-status` without a `jobId` shows each command as one line of at most 120 characters. The whole script of every job was repeated before.
 - **R3r:** `write-file` without `text` on a new path no longer adds "the file does not exist, check the path".
 - **R2e:** `replace` counts its position hints in one place instead of three; the counts are the same.
-- Tests: `test/kill-tree.test.js`, `test/replace.hint-counters.test.js`, more checks in `test/command-jobs.test.js` and `test/write-file-text.test.js`. Live check pending a Pulsar restart.
+- Tests: `test/kill-tree.test.js`, `test/replace.hint-counters.test.js`, more checks in `test/command-jobs.test.js` and `test/write-file-text.test.js`. Timeout, job list and `write-file` live-verified 2026-12-25.
 
 ## delete stays inside the named function, and three small items (I3, R2c, I4, H7, 2026-12-25)
 
@@ -18,14 +26,14 @@
 - **I4:** the "Retry cheaply" advice is shown only by `replace`, the one tool that can do it. `delete` and `replace-function-body` offered it too, but such a call could not work.
 - **H7:** the last two dependency patches, the `postinstall` script and the `patch-package` dependency are gone (Node 20 in Pulsar needs neither patch). The lock file lost only `patch-package` and its own dependencies.
 - `test/cancel.test.js` cancelled after a fixed time and failed on a busy machine; it now cancels once the command is running.
-- Tests: `test/delete-same-name-function.test.js`. Live check pending a Pulsar restart.
+- Tests: `test/delete-same-name-function.test.js`. Live-verified 2026-12-25 (the two-functions case by the tests only).
 
 ## Why delete failed so often, and a shorter refusal (I1, 2026-12-25)
 
 - **Measured again:** `delete` succeeds 92 percent of the time (200 of 217 lifetime calls), close to `insert` (91) and `replace` (97). The old 13 to 18 percent came from before the counters were fixed (2026-09-24) and before all six modes moved to the shared engine (2026-11-12). Of the 30 failures logged since then most are our own test files; the real ones are mainly a `startContent` that is only part of a line, a missing indentation, and a function name that is not in the file.
 - **The refusal gives the call that works:** when `startContent` or `endContent` is only part of a line, and each text is in exactly one line, the reply ends with `startLine:N, endLine:M, expectedContent:"..."`. Nothing is deleted without that second call, and the call is not offered when a text is in more than one line.
 - **Long lines are cut** at 300 characters in the "Closest area found" block of every edit tool, and in the lines shown after `startContent`. One refused `delete` on TODO.md had returned about 10 KB.
-- Code: `anchorRangeCall` in `lib/mid-line-hint.js`, `clipLine` in `lib/fail-diagnostics.js`. Tests: `test/delete-anchor-range.test.js`. Live check pending a Pulsar restart.
+- Code: `anchorRangeCall` in `lib/mid-line-hint.js`, `clipLine` in `lib/fail-diagnostics.js`. Tests: `test/delete-anchor-range.test.js`. Live-verified 2026-12-25, except the cut of long lines.
 
 ## run-command keeps special characters and reports files that PowerShell damaged (H10, H11, 2026-12-25)
 
@@ -33,7 +41,7 @@
 - A character that arrives split over two pieces of output is no longer broken, in direct and in background commands.
 - **Files:** `Set-Content` writes ANSI, `>` and `Out-File` write UTF-16, `-Encoding UTF8` adds a BOM, and reading a UTF-8 file without `-Encoding` and saving it garbles it. Changing those defaults would change what a command means, so they stay. Instead, after a command that writes text, the files it changed are checked and the reply gets an `encodingWarning` with the file, the problem and what to use instead. A background job can only say it in the Command Output panel. Limits: the first 10 changed files, up to 2 MB each, and a file that was already damaged is reported too.
 - Not done: using PowerShell 7 when it is installed (now H17); the planned start-up probe is not needed, because the output is simply set right.
-- Code: `lib/shell-encoding.js`. Tests: `test/shell-encoding.test.js`. Live check pending a Pulsar restart.
+- Code: `lib/shell-encoding.js`. Tests: `test/shell-encoding.test.js`. Live-verified 2026-12-25.
 
 ## TODO.md cleared of finished items (2026-12-25)
 

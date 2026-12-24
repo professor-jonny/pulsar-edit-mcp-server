@@ -84,7 +84,7 @@ const grp = (n) => (TOOL_CATALOGUE.find(x => x.name === n) || {}).group;
 
 const EXPECT = {
   core: ['get-edit-stats', 'get-failure-log', 'session-notes'],
-  diagnostics: ['get-diagnostics', 'get-compiler-diagnostics', 'check-struct'],
+  diagnostics: ['get-diagnostics', 'get-compiler-diagnostics', 'check-struct', 'verify-file'],
   kernelChecks: ['checkpatch', 'namingcheck', 'check-function-docs'],
   checkpoints: ['checkpoint', 'restore-checkpoint', 'list-checkpoints', 'diff-preview'],
   fileAdmin: ['move-file', 'copy-file', 'create-folder', 'rename-folder', 'get-includes-and-defines'],
