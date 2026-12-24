@@ -8,11 +8,11 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 ## Current status
 
 - Version: 0.27.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 123 test files, 6549 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 124 test files, 6560 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
-- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the "files changed by shell commands" line in the stats panel (XW4). Waiting for a restart: the naming of the linters in `verify-file`.
+- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the "files changed by shell commands" line in the stats panel (XW4). Waiting for a restart: the naming of the linters in `verify-file`, and the failure advice and `exceptions` counter (F4, S6).
 
 ## Working on this project
 
@@ -92,9 +92,7 @@ Goal: the `sed` tool behaves exactly like GNU sed 4.9: the same script syntax, P
 
 - [ ] **F1 - Stage 1.** Add an optional `retryable` field to failure responses, e.g. `{kind:'occurrence', candidates:[4,8,12]}` or `{kind:'field', field:'afterString'}`. The framework stashes on it and generates the nudge text from `kind`, so wording lives in one place. Exit: a synthetic `retryable` result stashes, expires on a same-file commit, and never stashes for a non-retryable failure. Needs maintainer approval of the kind-only shape before starting.
 - [ ] **F3 - Stage 3.** "Not found" correction retry, generalising `retryOnFail.field` to whichever anchor key the stashed call used. Order: `insert`, `delete`, `replace-function-body` (`replace` already has this, since 2026-10-17). For `insert`, make `new_str` optional-with-guard (same pattern as `commitLastPreview`); expect the same Zod-transport gotcha for any other required field a retry omits. Prove on `insert` alone before moving on.
-- [ ] **F4 - Stage 4.** Error-string audit, done per tool as each stage reaches it. Known issues (four wording fixes shipped 2026-11-03, see CHANGELOG.md; the two below were re-checked in the code on 2026-11-06 and are still open):
-  - (Found 2026-10-17.) `replace` has no entry in the consecutive-failure table `alts` in `lib/tool-hints.js`, so its consecutive-failure line only says "a different editing tool" and names no alternative (checked 2026-11-14; the "old_str looks like a complete function" nudge that used to be the other half was removed together with `str_replace` on 2026-11-13).
-  - (Found 2026-10-17, shared.) The "Closest area found" window for a COMMENT MISMATCH failure can sit away from the target: the window showed lines 1 to 6 while the target was line 7.
+- [ ] **F4 - Stage 4.** Error-string audit, done per tool as each stage reaches it. No known issues are left (the last two were fixed on 2026-12-25, see CHANGELOG.md).
 
 **Out of scope for this plan:** extending retry to `sed`, `apply-patch` or `read` before stages F1-F3 pass on `insert`; moving `apply-patch`'s `confirm` + `patchRescueStore` onto `resendlessCommit`; the hint-naming cleanup (see "Canonical parameter names" in section 7).
 
@@ -112,7 +110,6 @@ Goal: the `sed` tool behaves exactly like GNU sed 4.9: the same script syntax, P
 - [ ] **S2** Check the three `replace` rows (`regex`, `fragmentCommits`, `fragmentFails`) in a live panel (never recorded); the `dryRuns` count did not match the probes; fault-log reason names differ from stats keys.
 - [ ] **S4** Optional catch-all "Other" group in the panel. Any tool that never calls `bump()` is invisible.
 - [ ] **S6** Uncounted failures:
-  - Thrown errors: `tool-framework.js` calls the handler with no try/catch. A blanket `fails.exception` is not a one-edit fix; convert tool by tool to `ctx.fail`.
   - `delete` Mode 4 `occurrenceOutOfRange` path is not audited for fault logging; the `endAmbiguous` reason there is probably unreachable.
   - `replace-function-body` counts a scope error under `fails.ambiguousHint` (a misnomer; renaming it is a schema change).
   - The runtime fault log contains 52 malformed entries with no `tool` field.
