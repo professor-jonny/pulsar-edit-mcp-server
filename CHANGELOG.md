@@ -1,6 +1,15 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## A run-command timeout now ends the program (H18, 2026-12-25)
+
+- **Timeout:** a direct `run-command` that reached its `timeout` ended only the shell. The program went on, and the reply waited for it: with a limit of 5 seconds the answer came after 30. The whole process tree is ended now, as background jobs already did, and the reply comes at once. Something the command itself started, for example with `Start-Process`, can be ended too; use `background:true` with a long `timeout` for work that must go on.
+- **H18:** a timeout, cancel or kill that landed just as PowerShell was starting its program could miss that program. After `taskkill`, programs left behind by the ended shell are now looked up and ended; a process older than the command is never touched. Measured with 60 kills at that moment: 11 missed before, 0 after.
+- `command-status` without a `jobId` shows each command as one line of at most 120 characters. The whole script of every job was repeated before.
+- **R3r:** `write-file` without `text` on a new path no longer adds "the file does not exist, check the path".
+- **R2e:** `replace` counts its position hints in one place instead of three; the counts are the same.
+- Tests: `test/kill-tree.test.js`, `test/replace.hint-counters.test.js`, more checks in `test/command-jobs.test.js` and `test/write-file-text.test.js`. Live check pending a Pulsar restart.
+
 ## delete stays inside the named function, and three small items (I3, R2c, I4, H7, 2026-12-25)
 
 - **I3, a bug found on the way:** `delete` with `startContent`/`endContent` and `inFunction` began at that function but searched to the end of the file. A text that was not in the named function could be found, and deleted, in a later one. Both texts must now be inside the function; otherwise the call is refused and nothing is deleted.
@@ -8,7 +17,7 @@
 - **R2c:** the "fragment appears N times" message of `replace` lists a line once: `lines 1, 3 (x2)`.
 - **I4:** the "Retry cheaply" advice is shown only by `replace`, the one tool that can do it. `delete` and `replace-function-body` offered it too, but such a call could not work.
 - **H7:** the last two dependency patches, the `postinstall` script and the `patch-package` dependency are gone (Node 20 in Pulsar needs neither patch). The lock file lost only `patch-package` and its own dependencies.
-- `test/cancel.test.js` cancelled after a fixed time and failed on a busy machine; it now cancels once the command is running. A possible rare gap in ending a command is noted as H18.
+- `test/cancel.test.js` cancelled after a fixed time and failed on a busy machine; it now cancels once the command is running.
 - Tests: `test/delete-same-name-function.test.js`. Live check pending a Pulsar restart.
 
 ## Why delete failed so often, and a shorter refusal (I1, 2026-12-25)

@@ -21,6 +21,7 @@ function ok(label, cond, detail) {
     let r = await h.callTool('write-file', { filePath: fresh });
     ok('1 no text: refused, naming `text`', /needs `text`/.test(text(r)), text(r));
     ok('2 no text: no file is created', !fs.existsSync(fresh));
+    ok('2b no text: does not blame the path (R3r)', !/does not exist/.test(text(r)), text(r));
 
     const old = path.join(h.root, 'old.txt');
     h.openEditor(old, 'keep me\n');

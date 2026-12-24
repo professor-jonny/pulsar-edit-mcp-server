@@ -86,6 +86,11 @@ async function main() {
     check('6b kill on an unknown id gives false', store.kill('job-nope') === false);
     const listed = store.list();
     check('6c list names every kept job with its state', listed.length === 4 && listed.every(j => j.jobId && j.command && j.state), J(listed));
+    const wordy = createJobStore();
+    const long = wordy.start(node('', { command: 'first line\nsecond ' + 'x'.repeat(3000) }));
+    const inList = wordy.list()[0].command;
+    check('6d the list shows a long command in one short line', inList.startsWith('first line second') && inList.length <= 125 && !inList.includes('\n'), inList.slice(0, 200));
+    check('6e the status of one job keeps the whole command', (await wordy.status(long.jobId, { wait: 10000 })).command.length > 3000);
 
     // 7. a command that cannot be started
     const e = store.start({ command: 'nope', file: path.join(__dirname, 'no-such-program'), args: [], cwd: __dirname, timeout: 5000 });
