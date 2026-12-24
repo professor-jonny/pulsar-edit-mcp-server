@@ -14,7 +14,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 39,400 JSON characters served by `tools/list` for the 43 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 69 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 125 test files, 6,579 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 125 test files, 6,592 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -210,7 +210,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 ### Debugging (2, off by default) and highlight (1)
 
-`reload-server` is for work on this package itself: it loads changed `lib/*.js` files without a Pulsar restart. Pulsar shows which files changed and asks; nothing is loaded unless you press Reload within 45 seconds. The same is in **Packages → MCP Server → Reload Changed Server Code...**. Connected clients, running background commands, statistics and checkpoints are kept. Code that does not load is refused and the old code goes on working. The panels, the package file and the three files that hold live data (`edit-stats.js`, `command-jobs.js`, `mcp-ignore.js`) still need a restart.
+`reload-server` is for work on this package itself: it loads changed `lib/*.js` files without a Pulsar restart. Pulsar shows which files changed and asks; nothing is loaded unless you press Reload within 45 seconds. The same is in **Packages → MCP Server → Reload Changed Server Code...**. Connected clients, running background commands, statistics and checkpoints are kept, and a call that is running finishes on the old code, so other clients need not pause. A preview or failed edit that waits for its short follow-up call is forgotten; send the full call again. Code that does not load is refused and the old code goes on working. The panels, the package file and `mcp-ignore.js` still need a restart.
 
 `get-debug-log` returns recent tool-call log entries (`tail`, `filter`, `clear`). `highlight-range` highlights a line range in the editor.
 
@@ -312,7 +312,7 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 125 files, 6,579 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 125 files, 6,592 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

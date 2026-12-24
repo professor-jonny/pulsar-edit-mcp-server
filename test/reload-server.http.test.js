@@ -21,6 +21,10 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
   fs.cpSync(path.join(PKG, 'lib'), path.join(tmp, 'lib'), { recursive: true });
   fs.copyFileSync(path.join(PKG, 'package.json'), path.join(tmp, 'package.json'));
   fs.symlinkSync(path.join(PKG, 'node_modules'), path.join(tmp, 'node_modules'), 'junction');
+  const disk = path.join(tmp, 'session', 'session-stats.json');
+  fs.mkdirSync(path.dirname(disk));
+  fs.writeFileSync(disk, JSON.stringify({ check_struct: { hits: 1000 }, sessionCount: 7 }));
+  const saved = () => JSON.parse(fs.readFileSync(disk, 'utf8'));
   require('./atom-shim').install();
   const port = await freePort();
   const notes = [], panels = [];
@@ -76,12 +80,34 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
   ok('5 Reload: every connected client gets the new code', /Reloaded 1 changed/.test(t) && /SECOND/.test(await struct(client)) && /SECOND/.test(await struct(other)), t);
   ok('6 a later connection too', /SECOND/.test(await struct(await connect())));
 
+  // another client is busy while the code is replaced: a command, a batch, and calls sent one after the other
+  const text = (r) => r.content.map((x) => x.text).join('\n');
+  const command = other.callTool({ name: 'run-command', arguments: { command: 'node -e "setTimeout(() => console.log(4711), 3000)"', cwd: tmp, showOutput: false } });
+  const batch = other.callTool({ name: 'batch', arguments: { calls: [{ tool: 'run-command', args: { command: 'node -e "setTimeout(() => console.log(4712), 3000)"', cwd: tmp, showOutput: false } }, { tool: 'check-struct', args: { filePath: c1 } }] } });
+  let sent = 0, good = 0, stop = false;
+  const stream = (async () => { while (!stop) { sent++; if (/struct|SECOND|BUSY/.test(await struct(other))) good++; } })();
+  await new Promise((r) => setTimeout(r, 1000));
+  edit('SECOND (braces', 'BUSY (braces');
+  [t] = await Promise.all([reload(client), press('Reload')]);
+  const swappedAt = Date.now();
+  const done = await command;
+  ok('6a a command that was running finishes and answers its client', /Reloaded/.test(t) && /4711/.test(text(done)) && Date.now() > swappedAt, t + text(done));
+  const steps = text(await batch);
+  ok('6b a batch that was running does all its steps', /4712/.test(steps) && /braces balanced/.test(steps), steps);
+  stop = true;
+  await stream;
+  ok('6c calls sent all the time: none is lost', sent > 20 && good === sent && /BUSY/.test(await struct(other)), `${good} of ${sent}`);
+  edit('BUSY (braces', 'SECOND (braces');
+
   edit('SECOND (braces', 'THIRD (braces');
   await pkg.restartServer();
   ok('7 Restart Server from the menu loads what is on disk', /THIRD/.test(await struct(await connect())), notes.join(' | '));
   fs.appendFileSync(reg, '\nthis is not javascript\n');
   await pkg.restartServer();
   ok('8 with broken code it keeps the old code and says so', /THIRD/.test(await struct(await connect())) && notes.some((n) => /error: .*old code goes on/.test(n)), notes.join(' | '));
+  const live = () => require(path.join(tmp, 'lib', 'edit-stats.js'));
+  live().flushSync();
+  ok('9 the saved statistics came through all of it, and grew', saved().check_struct.hits >= 1008 && saved().sessionCount === 7, JSON.stringify([saved().check_struct, saved().sessionCount]));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   try { fs.rmdirSync(path.join(tmp, 'node_modules')); } catch (_) { try { fs.unlinkSync(path.join(tmp, 'node_modules')); } catch (_e) {} }

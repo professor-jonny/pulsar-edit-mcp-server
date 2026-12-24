@@ -4,11 +4,13 @@
 ## New server code without a Pulsar restart: `reload-server` (2026-12-25)
 
 - **New tool `reload-server`** (group `debugging`, off by default) and menu item **Reload Changed Server Code...**: all server modules are replaced in one go, so new code never runs against old. Connected clients keep their session and are told once that the tools changed. Running background commands, statistics and checkpoints are kept.
+- **Other clients need not pause.** The swap takes under a tenth of a second and nothing else runs during it. A command or batch that is running finishes on the old code and answers its client; calls sent all through a reload were all answered (tested). Only a waiting preview (`commitLastPreview`) or short retry is forgotten.
 - **The user decides.** Pulsar lists the changed files and asks; without a press on Reload within 45 seconds nothing happens. The server code holds the rules for what a client may do without asking, so a client must not be able to put its own changes live. A file that changes while the prompt is open cancels the reload.
 - **Closed on the way:** every new client connection used to load `mcp-registration.js`, `tool-framework.js`, `schema.js` and `lint-helpers.js` from disk without asking. It now gets the code that is loaded. Restart Server and Emergency Revert in the menu still load from disk.
 - Code that does not load, or cannot register its tools, is refused and the old code goes on working.
-- Still a restart: the package file, the panels, `reload-guard.js`, and `edit-stats.js`, `command-jobs.js` and `mcp-ignore.js`, which hold live data (H19).
-- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live check pending a Pulsar restart.
+- **Live data (H19):** `edit-stats.js` and `command-jobs.js` can be replaced too. The new code takes over the counts and the background jobs; the old statistics module stops writing and removes its exit hooks. Statistics are written only by a module that holds the saved totals, so a failed reload (or a very early write at start) cannot overwrite the lifetime numbers with zeros.
+- Still a restart: the package file, the panels, `reload-guard.js` and `mcp-ignore.js`.
+- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`, `takeOver` in `lib/edit-stats.js` and `lib/command-jobs.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live check pending a Pulsar restart.
 
 ## Better advice after a failed edit, and crashes are counted (F4, S6 part, 2026-12-25)
 
