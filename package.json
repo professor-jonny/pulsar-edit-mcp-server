@@ -124,7 +124,7 @@
           "type": "boolean",
           "default": true,
           "title": "Edit Tools",
-          "description": "replace, insert, delete, replace-all, sed, replace-function-body, apply-patch, write-file, read, get-structural-anchors, get-selection, insert-function-doc"
+          "description": "replace, insert, delete, sed, replace-function-body, write-file, read, get-structural-anchors, get-selection, insert-function-doc"
         },
         "search": {
           "type": "boolean",
@@ -185,6 +185,12 @@
           "default": false,
           "title": "File Admin Tools (off by default)",
           "description": "move-file, copy-file, create-folder, rename-folder, get-includes-and-defines, normalize-line-endings"
+        },
+        "advancedEdit": {
+          "type": "boolean",
+          "default": false,
+          "title": "Advanced Edit Tools (off by default)",
+          "description": "apply-patch, replace-all"
         },
         "debugging": {
           "type": "boolean",

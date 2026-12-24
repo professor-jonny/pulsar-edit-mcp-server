@@ -45,7 +45,7 @@ ok('every tool that is edit on either side is edit on both (' + both.length + ' 
   mismatches.map(n => n + ': registered ' + registered[n] + ' / catalogue ' + catalogued[n]).join('; '));
 
 // the replace family and the other edit tools
-for (const n of ['replace', 'replace-function-body', 'replace-all', 'write-file', 'insert', 'delete', 'sed', 'apply-patch']) {
+for (const n of ['replace', 'replace-function-body', 'write-file', 'insert', 'delete', 'sed']) {
   ok(n + ' is in the edit group in the catalogue', catalogued[n] === 'edit', String(catalogued[n]));
 }
 ok('replace-across-files stays in fileOps (it works across the project)', catalogued['replace-across-files'] === 'fileOps', String(catalogued['replace-across-files']));
@@ -89,6 +89,8 @@ const EXPECT = {
   checkpoints: ['checkpoint', 'restore-checkpoint', 'list-checkpoints', 'diff-preview'],
   fileAdmin: ['move-file', 'copy-file', 'create-folder', 'rename-folder', 'get-includes-and-defines'],
   debugging: ['get-debug-log'],
+  advancedEdit: ['apply-patch', 'replace-all'], // 2026-12-25
+  edit: ['replace', 'insert', 'delete', 'read', 'sed', 'get-structural-anchors'], // replace and read point at get-structural-anchors
   safety: ['undo', 'redo'],
 };
 for (const g of Object.keys(EXPECT)) {
@@ -105,7 +107,7 @@ t('every non-core catalogue group is toggleable', () => {
 });
 t('package.json: the off-by-default groups default to false, the others to true', () => {
   const p = pkg.configSchema.toolGroups.properties;
-  for (const g of ['kernelChecks', 'checkpoints', 'fileAdmin', 'debugging', 'ghidra']) {
+  for (const g of ['kernelChecks', 'checkpoints', 'fileAdmin', 'debugging', 'ghidra', 'advancedEdit']) {
     assert.ok(p[g], g + ' missing'); assert.strictEqual(p[g].default, false, g + ' default');
   }
   for (const g of ['edit', 'search', 'navigation', 'fileOps', 'diagnostics', 'safety', 'highlight']) {
@@ -128,6 +130,10 @@ t('enable-group re-runs the registration with the saved settings and takes every
   assert.ok(/z\.enum\(\[\.\.\.TOGGLEABLE_GROUPS\]\)/.test(b), 'enum is not TOGGLEABLE_GROUPS');
   assert.ok(/\{ \.\.\.currentGroups, \[group\]: true \}, chatPanel/.test(b), 'does not re-run with the saved settings');
   assert.ok(!/singleGroup/.test(b), 'still builds a single-group map');
+});
+
+t('advancedEdit is its own switch: both tools can be on while edit is off', () => {
+  for (const n of ['apply-patch', 'replace-all']) assert.ok(new RegExp("if \\(g\\('advancedEdit'\\)\\) registerMcpTool\\(\\{\\s+name:\\s+'" + n + "'").test(reg), n);
 });
 
 console.log(pass + ' passed, ' + fail + ' failed');

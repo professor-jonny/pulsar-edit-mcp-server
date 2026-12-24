@@ -44,6 +44,10 @@ const textOf = (r) => r.content.map((c) => c.text).join('\n');
     ok('8 grep-project countOnly is not capped either', /"matchCount":\s*300\b/.test(t), t);
     t = await grep('grep-file', { filePath: file, contextLines: 1, before: 0, maxMatches: 1 });
     ok('9 grep-file before:0 with contextLines', /"before":\s*\[\]/.test(t), t);
+    t = await grep('grep-file', { filePath: file, maxMatches: 0 });
+    ok('10 a limit of 0 does not claim that nothing matched', !/nothing matched/.test(t), t);
+    t = await grep('grep-project', { glob: '**/many.txt', maxMatches: 0 });
+    ok('11 the same in grep-project', !/nothing matched/.test(t) && /"matches":\s*\[\]/.test(t), t);
   } finally {
     h.close();
   }

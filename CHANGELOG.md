@@ -1,6 +1,28 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## TODO.md cleared of finished items (2026-12-25)
+
+- Removed because they are finished; their own entries are further down: R2b, R2d, R2g, R2h, R3a, R3f, R3q, R4g, F2, S1, S5, S7, S8, G8 (tiers 1 to 3), G10, H15, H16, XW1 to XW5, XW7 to XW14, XW16 to XW20, XW22, XW24 and XW25, and tier 1 of G7 (the structure check runs in `insert`, `replace`, `delete` and `replace-function-body`).
+- Closed without an entry until now: **R3e** (`deactivate()` threw `statusBarTile.destroy is not a function`): `setStatusbar` already keeps the tile that `addLeftTile` returns; not checked live by unloading a window. **R3k** (an extra Pulsar window opened by itself): fixed upstream, see H14. If it comes back: Task Manager, Details, add the Command line column, and copy the command line of the new `pulsar.exe`.
+- Parts that were left out on purpose: trimming the "not found anywhere" block (R2b), a rescue that lists every candidate when `occurrence` is above 1 (R2g), counting compiler output lines (XW5), `grep -z` (R4g). Moved to its own item: the misleading "file does not exist" line of `write-file` (R3r).
+- The tool-size measurements of November (XW23) are gone from the TODO; `node test/live/tool-sizes.js` replaces them.
+
+## apply-patch and replace-all are off by default (XW23, 2026-12-25)
+
+- Both moved from the `edit` group to a new group, `advancedEdit`, which is off by default. Turn it on with `enable-group` or in Settings, Tool Groups. The default set is now 42 tools and 38,714 characters. `sed` and `get-structural-anchors` stay on.
+- The hint shown after repeated `sed` failures no longer suggests `replace-all` for patterns (it takes literal text only). Tests: `test/tool-groups.test.js`. Live-verified 2026-12-25.
+
+## Shorter tool descriptions (XW23, 2026-12-25)
+
+- The 21 longest tool descriptions are rewritten: repetition, history and reply-format notes are gone, the rules a caller needs are kept. The 44 default tools went from 50,021 to 40,457 characters as served (minus 19 percent; descriptions alone 29,272 to 19,715). No tool, parameter or behaviour changed.
+- `grep-file` and `grep-project` now say that `extended:true` needs `regex:true`; without it the query is searched as literal text.
+- New: `node test/live/tool-sizes.js` measures every tool exactly as a client receives it, and `test/tool-sizes.test.js` fails when the total or one description grows over a limit. Live-verified 2026-12-25.
+
+## Stats panel: files changed by shell commands (XW4, 2026-12-25)
+
+- The `run-command` row of the stats panel now shows the files changed by shell commands and the test runs, which were only in `get-edit-stats`. Only files in the project folder that the command ran in are seen. Tests: `test/outcome-rows.test.js`. Live check pending a Pulsar restart.
+
 ## A list of LLM servers in the chat panel (U4, 2026-12-24)
 
 - A row under the model list chooses, adds, edits and removes OpenAI-compatible servers. Each keeps its own address, API key and model. The first entry, `Settings`, is the endpoint and key of the package settings, which work as before.
@@ -10,7 +32,7 @@
 
 ## grep-project names binary files instead of listing their lines (R4g, 2026-12-24)
 
-- A file with a NUL byte that matches is listed in `binaryFilesMatched`, as GNU grep's "binary file matches". `countOnly`, `filesWithMatches` and `filesWithoutMatch` treat it like any other file, as grep does. Tests: `test/grep-project-binary.test.js`. Live check pending a Pulsar restart.
+- A file with a NUL byte that matches is listed in `binaryFilesMatched`, as GNU grep's "binary file matches". `countOnly`, `filesWithMatches` and `filesWithoutMatch` treat it like any other file, as grep does. Tests: `test/grep-project-binary.test.js`. Live-verified 2026-12-25.
 
 ## Cancel button in the chat panel (U3, 2026-12-24)
 
@@ -22,16 +44,16 @@
 ## No extra empty line at the end of a searched file (R4g, 2026-12-24)
 
 - `grep-file` and `grep-project` treated a file's last newline as one more, empty line: `^$` matched it, `-v` and `-c -v` counted it, context showed it, and `filesWithMatches` listed files for it. Lines are now cut as grep cuts them, and an empty file has none.
-- Tests: `test/search-lines.test.js`; `node test/grep-oracle/grep-diff.js text` (the only differences left are for a file with a NUL byte). Live check pending a Pulsar restart.
+- Tests: `test/search-lines.test.js`; `node test/grep-oracle/grep-diff.js text` (the only differences left are for a file with a NUL byte). Live-verified 2026-12-25.
 
 ## Search options match grep (R4g, 2026-12-24)
 
 - `-B 0` or `-A 0` given with `-C` now wins over it, `maxMatches: 0` selects nothing, and `grep-file` `countOnly` stops at `maxMatches` like `grep -c -m`.
-- Checked against GNU grep 3.11 (`node test/grep-oracle/grep-diff.js options`): 360 combinations, 0 mismatches. Tests: `test/search-options.test.js`. Live check pending a Pulsar restart.
+- Checked against GNU grep 3.11 (`node test/grep-oracle/grep-diff.js options`): 360 combinations, 0 mismatches. Tests: `test/search-options.test.js`. Live-verified 2026-12-25. Found live and fixed the same day (needs a restart): with `maxMatches: 0` the reply claimed that nothing matched with the exact case.
 
 ## Server session folder no longer counted as changed by a command (XW4, 2026-12-24)
 
-- A command run in the plugin's own folder counted `session/session-stats.json` in `filesChangedByCommand`. The `session` folder is now skipped. Tests: `test/shell-edits-skip.test.js`. Live check pending a Pulsar restart.
+- A command run in the plugin's own folder counted `session/session-stats.json` in `filesChangedByCommand`. The `session` folder is now skipped. Tests: `test/shell-edits-skip.test.js`. Live-verified 2026-12-25.
 
 ## TODO items closed without code (2026-12-24)
 
