@@ -102,7 +102,7 @@ t('replace handler: the new_str guard comes before the empty and identical old_s
   const b = replaceBlock();
   const g = b.indexOf('if (new_str === undefined)');
   const e = b.indexOf("if (old_str === '')");
-  const i = b.indexOf('if (old_str === new_str)');
+  const i = b.indexOf('if (old_str === new_str');
   assert.ok(g >= 0 && e >= 0 && i >= 0, 'guards missing');
   assert.ok(g < e && g < i, 'new_str guard must run first');
 });

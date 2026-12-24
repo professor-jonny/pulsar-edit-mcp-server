@@ -3,12 +3,12 @@
 Last updated: 2026-12-25 (finished items removed and recorded in CHANGELOG.md).
 
 This file tracks **open work only**. Finished work is recorded in [CHANGELOG.md](CHANGELOG.md).
-Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2g, R2h, all of R3 except R3h, R4e, R4g, R4i, R4j, F2, I1, I2, I3, I4, S1, S5, S7, S8, G8, G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW20, XW22, XW24 and XW25.
+Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, all of R3 except R3h, R4e, R4g, R4i, R4j, F2, I1, I2, I3, I4, S1, S5, S7, S8, G8, G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW20, XW22, XW24 and XW25.
 
 ## Current status
 
 - Version: 0.27.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 125 test files, 6592 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 126 test files, 6614 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
@@ -38,7 +38,6 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 
 ### R2 - Other `replace` work
 
-- [ ] **R2f** (LOW) Range-replace mode (`betweenHint` or `startContent` + `endContent` with no `old_str`). This is a real gap versus `read`'s pair mode. Do after I1.
 - [ ] **R2i** (LOW) Disproportionate-match guard for fuzzy matches, borrowed from opencode (read from `C:\Users\j.brophy.CORKILLSYSTEMS\.pulsar\reference-sources\opencode-dev\packages\opencode\src\tool\edit.ts` on 2026-10-27; the reference copies of opencode, aider and cline were moved out of the package on 2026-11-17: `isDisproportionateMatch`, defined near line 731 and called from `replace()` near line 709). After a fuzzy matcher returns a span, opencode refuses the edit when the matched text is much larger than what the caller sent, i.e. when `matched.trim().length` is greater than the larger of `old.trim().length + 500` and `old.trim().length * 4`, with a message telling the caller to re-read the file and send the full exact text. Its chain tries nine matchers in order (simple, line-trimmed, block-anchor, whitespace-normalized, indentation-flexible, escape-normalized, trimmed-boundary, context-aware, multi-occurrence), and the loose ones (block-anchor matches by first and last line) are what make the guard necessary. Pulsar's current tolerances (`fuzzyWhitespace`, `fuzzyContent`) look unable to grow the span because they keep the line count, which is why this is LOW; UNVERIFIED whether any path can match more than was sent (for example the `autoPartialMatch` commits the removed `str_replace` showed, 97 lifetime). Becomes MEDIUM the moment a looser matcher is added (block-anchor, similarity, `...` elision as in aider). Open: count characters, lines or both; refuse or warn in a dry run; whether an escape flag is wanted. Tests first: a fuzzy match whose span is 5 times larger than `old_str` must be refused with a message that names both lengths.
 
 ### R3 - Other tool gaps
@@ -210,7 +209,7 @@ Source: a long session on the XboxWirelessAdapter project (C sources on Windows,
 
 ### Token cost of the tool definitions
 
-- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 38,714 (42), 39,433 (43) with `verify-file`, see CHANGELOG.md; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
+- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 38,714 (42), 39,704 (43) with `verify-file` and the range mode of `replace`, see CHANGELOG.md; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
   - Move `insert-function-doc` to `kernelChecks` (it is for kernel C only).
   - Make the `group:` labels in `lib/mcp-registration.js` (`fileOps`, `kernelC`) match the catalogue. No token cost: the gate uses the catalogue group.
   - `get-compiler-diagnostics` `scope:'project'` and `get-includes-and-defines` read every open project and walk without a deadline.
