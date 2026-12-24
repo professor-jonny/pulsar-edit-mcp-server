@@ -10,16 +10,17 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 | | |
 |---|---|
-| Tools | 57 in the tool catalogue (35 on by default, 22 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
+| Tools | 58 in the tool catalogue (35 on by default, 23 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 39,400 JSON characters served by `tools/list` for the 43 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 69 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 124 test files, 6,560 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 125 test files, 6,579 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
 Recent changes worth knowing about (details in the CHANGELOG):
 
+- `reload-server` (group `debugging`) loads changed server code without a Pulsar restart, after you agree in Pulsar.
 - `verify-file` checks one file in one call (structure, compiler, linter, kernel style) and shows what is new since the last git commit.
 - A `run-command` that reaches its `timeout` ends the whole program, not only the shell. Output keeps special characters, and a file that PowerShell damaged is reported.
 - `delete` with `inFunction` never matches text outside that function.
@@ -192,7 +193,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 ### Safety (2) and checkpoints (4, off by default)
 
-`undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts (saving server source files restarts it).
+`undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts; `reload-server` keeps them.
 
 ### Diagnostics (4)
 
@@ -207,7 +208,9 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 `checkpatch` (kernel style audit of a whole file), `namingcheck` (verb-tier names, camelCase, macro case) and `check-function-docs` (missing or wrong-style kernel-doc comments). With `insert-function-doc` these are for Linux-kernel-style C only.
 
-### Debugging (1, off by default) and highlight (1)
+### Debugging (2, off by default) and highlight (1)
+
+`reload-server` is for work on this package itself: it loads changed `lib/*.js` files without a Pulsar restart. Pulsar shows which files changed and asks; nothing is loaded unless you press Reload within 45 seconds. The same is in **Packages → MCP Server → Reload Changed Server Code...**. Connected clients, running background commands, statistics and checkpoints are kept. Code that does not load is refused and the old code goes on working. The panels, the package file and the three files that hold live data (`edit-stats.js`, `command-jobs.js`, `mcp-ignore.js`) still need a restart.
 
 `get-debug-log` returns recent tool-call log entries (`tail`, `filter`, `clear`). `highlight-range` highlights a line range in the editor.
 
@@ -289,7 +292,7 @@ Known limits of `run-command` (tracked in TODO.md): a foreground command over th
 
 If an edit to the live server crashes it, restore a known-good copy. The baseline is not automatic: use **Packages → MCP Server → Save Backup** while the server is healthy (it copies the server files to `.mcp-baseline/`). To restore, press `Ctrl+Alt+Shift+R`, or right-click the editor → **MCP: Emergency Revert Server File...**, or use the Packages menu. The restore rewrites the file and restarts the HTTP server. If the package itself failed to load, try in order: **Restart Server**, **Reload Packages**, a full Pulsar restart, then restart the LLM client.
 
-Saving files under `lib/` restarts the server, so use `node test/check.js` (syntax, load and tests) before restarting Pulsar.
+Saving files under `lib/` changes nothing in the running server, and a client that connects again gets the code that is loaded, not the code on disk. Run `node test/check.js` (syntax, load and tests), then use `reload-server` or restart Pulsar.
 
 ## Source layout
 
@@ -309,7 +312,7 @@ Saving files under `lib/` restarts the server, so use `node test/check.js` (synt
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 124 files, 6,560 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 125 files, 6,579 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

@@ -1,15 +1,13 @@
 'use strict';
-// Live check (S7): a new client connection reloads mcp-registration, except when a kept module has changed.
-//   node test/live/reload-guard.js [port]
-// It marks a tool description in mcp-registration.js and adds a line to naming-checker.js, then puts both back
-// exactly (bytes and times). Pulsar shows one "restart to load code changes" warning; that is expected.
-
+// Live check: a new client connection does NOT load code that changed on disk (that takes the reload-server prompt, the
+// menu or a restart).   node test/live/reload-guard.js [port]
+// It marks a tool description in lib/mcp-registration.js, connects, and puts the file back exactly (bytes and times).
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
 
-const lib = (name) => path.join(__dirname, '..', '..', 'lib', name);
+const file = path.join(__dirname, '..', '..', 'lib', 'mcp-registration.js');
 const MARK = 'RELOAD-PROBE ';
 const ANCHOR = 'Run a shell command; returns';
 
@@ -25,30 +23,19 @@ async function description() {
   }
 }
 
-function keep(file) {
-  const bytes = fs.readFileSync(file), stat = fs.statSync(file);
-  return { bytes, restore: () => { fs.writeFileSync(file, bytes); fs.utimesSync(file, stat.atime, stat.mtime); } };
-}
-
 (async () => {
-  const report = (label, ok) => { console.log((ok ? 'ok   ' : 'FAIL ') + label); if (!ok) process.exitCode = 1; };
-  const reg = keep(lib('mcp-registration.js'));
-  const other = keep(lib('naming-checker.js'));
-  const text = reg.bytes.toString('utf8');
-  if (!text.includes(ANCHOR)) throw new Error('anchor text not found');
+  const bytes = fs.readFileSync(file);
+  const { atime, mtime } = fs.statSync(file);
+  if (bytes.toString('utf8').split(ANCHOR).length !== 2) throw new Error('the anchor text is not there exactly once');
+  let seen;
   try {
-    report('the run-command description has the XW8 note', (await description()).includes('$p.Handle'));
-    fs.writeFileSync(lib('mcp-registration.js'), text.replace(ANCHOR, MARK + ANCHOR), 'utf8');
-    report('control: with no other change, a new connection reloads', (await description()).startsWith(MARK));
-    reg.restore();
-    await description(); // load the unmarked module again
-    fs.writeFileSync(lib('naming-checker.js'), Buffer.concat([other.bytes, Buffer.from('// reload probe\n')]));
-    fs.writeFileSync(lib('mcp-registration.js'), text.replace(ANCHOR, MARK + ANCHOR), 'utf8');
-    report('a kept module changed: a new connection does not reload', !(await description()).startsWith(MARK));
+    fs.writeFileSync(file, bytes.toString('utf8').replace(ANCHOR, MARK + ANCHOR));
+    seen = await description();
   } finally {
-    reg.restore();
-    other.restore();
+    fs.writeFileSync(file, bytes);
+    fs.utimesSync(file, atime, mtime);
   }
-  report('both files are back as they were',
-    fs.readFileSync(lib('mcp-registration.js')).equals(reg.bytes) && fs.readFileSync(lib('naming-checker.js')).equals(other.bytes));
-})().catch((e) => { console.error(e.message); process.exit(2); });
+  const good = !seen.includes(MARK);
+  console.log((good ? 'PASS' : 'FAIL') + ' a new connection keeps the loaded code');
+  process.exitCode = good ? 0 : 1;
+})().catch((e) => { console.log('FAIL ' + e.message); process.exitCode = 1; });

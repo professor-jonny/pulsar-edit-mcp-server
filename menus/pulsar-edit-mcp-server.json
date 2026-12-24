@@ -59,6 +59,10 @@
               "command": "pulsar-edit-mcp-server:restart"
             },
             {
+              "label": "Reload Changed Server Code...",
+              "command": "pulsar-edit-mcp-server:reload-code"
+            },
+            {
               "label": "Disable Tool Group...",
               "command": "pulsar-edit-mcp-server:disable-group"
             },
