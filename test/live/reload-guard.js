@@ -9,7 +9,7 @@ const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/cli
 
 const file = path.join(__dirname, '..', '..', 'lib', 'mcp-registration.js');
 const MARK = 'RELOAD-PROBE ';
-const ANCHOR = 'Run a shell command; returns';
+const ANCHOR = 'Run a shell command'; // the start of the run-command description
 
 async function description() {
   const client = new Client({ name: 'mcp-reload-check', version: '1' });

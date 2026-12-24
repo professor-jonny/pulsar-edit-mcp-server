@@ -10,7 +10,7 @@
 - Code that does not load, or cannot register its tools, is refused and the old code goes on working.
 - **Live data (H19):** `edit-stats.js` and `command-jobs.js` can be replaced too. The new code takes over the counts and the background jobs; the old statistics module stops writing and removes its exit hooks. Statistics are written only by a module that holds the saved totals, so a failed reload (or a very early write at start) cannot overwrite the lifetime numbers with zeros.
 - Still a restart: the package file, the panels, `reload-guard.js` and `mcp-ignore.js`.
-- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`, `takeOver` in `lib/edit-stats.js` and `lib/command-jobs.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live check pending a Pulsar restart.
+- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`, `takeOver` in `lib/edit-stats.js` and `lib/command-jobs.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live-verified 2026-12-25: a new connection keeps the loaded code. The prompt itself is still to be tried in Pulsar.
 
 ## Better advice after a failed edit, and crashes are counted (F4, S6 part, 2026-12-25)
 
@@ -18,12 +18,12 @@
 - A `delete` that searched for text no longer lectures about line numbers that shift (seven lines); one line about `inFunction` replaces it. With line numbers the old text stays.
 - **Closest area:** when a line differs only in its trailing comment, the lines shown are the ones with that difference. A similar line earlier in the file could be shown before.
 - **S6:** a tool that throws an error instead of answering (for example `read` past the end of a file) was in no statistic. It is now counted as `exceptions`, shown by `get-edit-stats` and taken as a fault in the totals, for every tool.
-- Tests: `test/failure-advice.test.js`. Live check pending a Pulsar restart. These changes come after 0.27.0.
+- Tests: `test/failure-advice.test.js`. Live-verified 2026-12-25 (the closest area by the test only). These changes come after 0.27.0.
 
 ## Version 0.27.0 (2026-12-25)
 
 - Version set in `package.json`, `package-lock.json`, README and TODO. README: the changes since 0.26.0 are at the top of "Recent changes", and the module count is 69.
-- Not live-checked yet: the naming of the linters in `verify-file`, the Cancel button (U3), the LLM server list (U4) and the stats panel row for shell commands (XW4).
+- Not live-checked yet: the Cancel button (U3), the LLM server list (U4) and the stats panel row for shell commands (XW4).
 
 ## verify-file, and a file that does not compile no longer looks clean (G7 tier 3, R3s, 2026-12-25)
 
@@ -31,7 +31,7 @@
 - A check that could not run (no compiler, no linter for the language, linter still busy) is named as NOT CHECKED and never taken for a clean one. The linters that ran are named. Found live: C files were called "linter: ok" although nothing had linted them, because `linter-gcc` only looks at the active tab, as you type or save.
 - **Fixed:** `get-compiler-diagnostics` reported 0 errors for a file with a missing header: gcc and cl write "fatal error" there, which was not recognised. A compiler that fails without a message we understand now gives an error too.
 - **R3s:** the failure text of the edit tools names the function that really holds the line. A call such as `start();` above the hit was taken for the function.
-- Code: `lib/verify-file.js`, `lib/compiler-check.js` (moved out of `mcp-registration.js`), `lintMessages` in `lib/lint-helpers.js`. Tests: `test/verify-file.test.js`, `test/lint-coverage.test.js`, `test/fail-function-label.test.js`. Live-verified 2026-12-25, except the naming of the linters.
+- Code: `lib/verify-file.js`, `lib/compiler-check.js` (moved out of `mcp-registration.js`), `lintMessages` in `lib/lint-helpers.js`. Tests: `test/verify-file.test.js`, `test/lint-coverage.test.js`, `test/fail-function-label.test.js`. Live-verified 2026-12-25.
 
 ## A run-command timeout now ends the program (H18, 2026-12-25)
 
