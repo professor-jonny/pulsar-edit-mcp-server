@@ -13,7 +13,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { compilePattern, scanLines } = require('../../lib/search-engine');
+const { compilePattern, scanLines, splitLines } = require('../../lib/search-engine');
 const { BRE, ERE } = require('../golden/curated-lists');
 
 const GREP = path.join(__dirname, 'grep.exe');
@@ -236,13 +236,78 @@ function fuzz(seed, count) {
   return bad;
 }
 
+// ---------------------------------------------------------------- options: -c, -m, -v and -A/-B/-C (R4g)
+// Context is compared as two sets of line numbers: the selected lines and the lines shown only as context.
+function options() {
+  let bad = 0, total = 0;
+  const kinds = {};
+  const ctxSets = [{}, { A: 1 }, { B: 2 }, { C: 1 }, { C: 2, B: 1 }, { C: 2, A: 1 }, { C: 2, B: 0 }, { A: 3 }];
+  const show = (sel, ctx) => 'selected ' + sel.join() + ' / context ' + ctx.join();
+  const note = (kind, what, grep, mine) => {
+    bad++; kinds[kind] = (kinds[kind] || 0) + 1;
+    if (kinds[kind] <= 3) console.log(kind + ' ' + what + '\n  grep: ' + grep + '\n  mine: ' + mine);
+  };
+  for (const pattern of ['a', 'abc', 'zzz', 'foo']) {
+    const pat = compilePattern({ query: pattern, regex: true });
+    const input = LINES.join('\n') + '\n';
+    for (const v of [false, true]) {
+      for (const m of [undefined, 0, 1, 2, 3]) {
+        const base = ['-G'].concat(v ? ['-v'] : [], m === undefined ? [] : ['-m', String(m)]);
+        const mine = { invertMatch: v, maxMatches: m === undefined ? 1e9 : m };
+        const what = JSON.stringify({ pattern, v, m });
+        total++;
+        // with -m 0 grep -c prints nothing at all: that is the count 0
+        const c = runGrep(base.concat(['-c', '-f', patFile(pattern)]), input).out.trim() || (m === 0 ? '0' : '');
+        const mc = String(scanLines(LINES, pat, Object.assign({ countOnly: true }, mine)).matchCount);
+        if (c !== mc) note('count', what, c, mc);
+        for (const x of ctxSets) {
+          total++;
+          const flags = Object.keys(x).reduce((all, k) => all.concat(['-' + k, String(x[k])]), []);
+          const out = runGrep(base.concat(flags, ['-n', '-f', patFile(pattern)]), input).out.split('\n');
+          const rows = out.map((l) => /^(\d+)([:-])/.exec(l)).filter(Boolean);
+          const gSel = rows.filter((r) => r[2] === ':').map((r) => Number(r[1]));
+          const gCtx = rows.filter((r) => r[2] === '-').map((r) => Number(r[1]));
+          const res = scanLines(LINES, pat, Object.assign({ contextLines: x.C, before: x.B, after: x.A }, mine));
+          const sel = res.matches.map((e) => e.line);
+          const around = new Set();
+          for (const e of res.matches) for (const n of (e.before || []).concat(e.after || [])) if (!sel.includes(n.line)) around.add(n.line);
+          const ctx = [...around].sort((a, b) => a - b);
+          if (show(gSel, gCtx) !== show(sel, ctx)) note(Object.keys(x).length ? 'context' : 'lines', what + ' ' + flags.join(' '), show(gSel, gCtx), show(sel, ctx));
+        }
+      }
+    }
+  }
+  console.log('option combinations checked: ' + total + ', mismatches: ' + bad + ' ' + JSON.stringify(kinds));
+  return bad;
+}
+
+// ---------------------------------------------------------------- text: how a whole file is cut into lines (R4g)
+// grep -n on the raw bytes against splitLines + scanLines: last newline, empty lines and file, CR, BOM, NUL.
+function textCases() {
+  let bad = 0, total = 0;
+  const texts = ['', '\n', 'a', 'a\n', 'a\n\n', '\na\n', 'a\nb', 'a\r\nb\r\n', 'a\r\n\r\n', 'a\rb\n', 'a\r', '\xef\xbb\xbfa\n', 'a\0b\nc\n'];
+  for (const text of texts) {
+    for (const pattern of ['^', '$', '^$', '^a', 'a$', '.', 'b$', '^c']) {
+      total++;
+      const r = runGrep(['-G', '-n', '-f', patFile(pattern)], text);
+      const grep = r.out.split('\n').map((l) => (/^(\d+):/.exec(l) || [])[1]).filter(Boolean).join() || (/inary file/.test(r.out + r.err) ? 'binary' : '');
+      const mine = scanLines(splitLines(text), compilePattern({ query: pattern, regex: true }), {}).matches.map((m) => m.line).join();
+      if (grep !== mine) { bad++; console.log(JSON.stringify({ text, pattern, grep, mine })); }
+    }
+  }
+  console.log('text cases checked: ' + total + ', mismatches: ' + bad);
+  return bad;
+}
+
 console.log(requireGrep());
 const mode = process.argv[2];
 if (mode === 'curated') process.exit(curated() ? 1 : 0);
 else if (mode === 'fuzz') process.exit(fuzz(Number(process.argv[3] || 1), Number(process.argv[4] || 300)) ? 1 : 0);
 else if (mode === 'words') process.exit(words() ? 1 : 0);
+else if (mode === 'options') process.exit(options() ? 1 : 0);
+else if (mode === 'text') process.exit(textCases() ? 1 : 0);
 else if (mode === 'lenient') process.exit(lenient(Number(process.argv[3] || 1), Number(process.argv[4] || 400)) ? 1 : 0);
-else { console.log('usage: node test/grep-oracle/grep-diff.js curated | fuzz [seed] [count] | lenient [seed] [count] | words'); process.exit(2); }
+else { console.log('usage: node test/grep-oracle/grep-diff.js curated | fuzz [seed] [count] | lenient [seed] [count] | words | options | text'); process.exit(2); }
 
 // ---------------------------------------------------------------- lenient: token soup (operators in odd places)
 // The structured fuzzer never writes `*a`, `a{1`, `)` or `a**`; this one strings random tokens together, in both

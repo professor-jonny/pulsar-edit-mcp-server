@@ -61,6 +61,8 @@ After R4j (2026-10-31): `lib/posix-regex.js` got a `grep: true` option that the 
 - The `sed` oracle (`test/sed-oracle/regex-diff.js`; run it with this folder's sibling `sed-oracle` on `PATH` and
   `SED_ORACLE_LOCALE=.UTF-8`) gives the same result before and after R4j: 4 known deviations on `curated`, 2 on `fuzz 1 150`.
 
-Modes: `node test/grep-oracle/grep-diff.js curated | fuzz [seed] [count] | lenient [seed] [count] | words`.
+Modes: `node test/grep-oracle/grep-diff.js curated | fuzz [seed] [count] | lenient [seed] [count] | words | options | text`.
+
+`options` (2026-12-24) compares `-c`, `-m`, `-v` and `-A/-B/-C`: 360 combinations, 0 differences. `text` (2026-12-24) compares how a whole file is cut into lines (`splitLines`): 104 cases, 7 differences, all from the one text with a NUL byte, which grep reports as a binary file.
 
 `words` (2026-11-03) crosses the curated BRE and ERE lists and a list of fixed strings (`-F`) with `-w`, `-x` and both, case-sensitive and `-i`, and compares `grep -n` and `grep -o -n` with `compilePattern({ wordRegexp, lineRegexp })` + `scanLines`: 876 combinations, 0 new differences (39 skipped back-references, 69 known). The known extra quirk: `grep -o -w -x` prints an empty match for an empty line, which neither flag does alone. What it showed about grep: `-x` wins over `-w`; `-w` tries shorter matches at the same start before moving on (so `a[a-z ]*` with `-w` on "a bc1" prints `a`).

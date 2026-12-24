@@ -1,6 +1,194 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## A list of LLM servers in the chat panel (U4, 2026-12-24)
+
+- A row under the model list chooses, adds, edits and removes OpenAI-compatible servers. Each keeps its own address, API key and model. The first entry, `Settings`, is the endpoint and key of the package settings, which work as before.
+- Stored in `pulsar-edit-mcp-server-llm.json` in the Pulsar folder (PJ's decision: keys in a file), outside the package, so an update or a commit does not touch it. The keys are plain text, as in `config.cson`. A damaged file is reported and never overwritten.
+- An added server may have no key (a local server); then no Authorization header is sent. A pasted address may end in `/v1`.
+- Code: `lib/llm-servers.js` (store), `lib/server-picker.js` (the row). Tests: `test/llm-servers.test.js`, which also builds the whole panel on a fake page. Live check pending a Pulsar restart.
+
+## grep-project names binary files instead of listing their lines (R4g, 2026-12-24)
+
+- A file with a NUL byte that matches is listed in `binaryFilesMatched`, as GNU grep's "binary file matches". `countOnly`, `filesWithMatches` and `filesWithoutMatch` treat it like any other file, as grep does. Tests: `test/grep-project-binary.test.js`. Live check pending a Pulsar restart.
+
+## Cancel button in the chat panel (U3, 2026-12-24)
+
+- While a reply or a tool call is running, Cancel takes the place of Send. It closes the connection to the LLM server, cancels the running tool call and starts no more. The partial reply stays, marked as cancelled, and every open tool call gets an answer in the history, so the server accepts the next message.
+- A second message is no longer sent while one is running: the text stays in the box. Clear, and closing the panel, also stop the running reply; before, an old reply could land in the cleared chat.
+- Fixed on the way: errors from the LLM server (a wrong API key, for example) went to the console only and are now shown in the panel; the thinking indicator now also stops after an empty reply.
+- Tests: `test/chat-cancel.test.js` (a local HTTP server plays the LLM; the panel wiring is checked in the source only). Live check pending a Pulsar restart.
+
+## No extra empty line at the end of a searched file (R4g, 2026-12-24)
+
+- `grep-file` and `grep-project` treated a file's last newline as one more, empty line: `^$` matched it, `-v` and `-c -v` counted it, context showed it, and `filesWithMatches` listed files for it. Lines are now cut as grep cuts them, and an empty file has none.
+- Tests: `test/search-lines.test.js`; `node test/grep-oracle/grep-diff.js text` (the only differences left are for a file with a NUL byte). Live check pending a Pulsar restart.
+
+## Search options match grep (R4g, 2026-12-24)
+
+- `-B 0` or `-A 0` given with `-C` now wins over it, `maxMatches: 0` selects nothing, and `grep-file` `countOnly` stops at `maxMatches` like `grep -c -m`.
+- Checked against GNU grep 3.11 (`node test/grep-oracle/grep-diff.js options`): 360 combinations, 0 mismatches. Tests: `test/search-options.test.js`. Live check pending a Pulsar restart.
+
+## Server session folder no longer counted as changed by a command (XW4, 2026-12-24)
+
+- A command run in the plugin's own folder counted `session/session-stats.json` in `filesChangedByCommand`. The `session` folder is now skipped. Tests: `test/shell-edits-skip.test.js`. Live check pending a Pulsar restart.
+
+## TODO items closed without code (2026-12-24)
+
+- XW13 (`grep-project` on a large tree): already covered by the XW23 work; checked live, a search over every project returned `timedOut` after 8 s.
+- R3a: its last part (moving `delete` Mode 6 warning text into the shared nudge) was dropped by PJ, as it would not change behaviour.
+
+## grep-project: excludeGlob and filesWithoutMatch (R4g, 2026-12-24)
+
+- `excludeGlob` leaves matching files out (like `grep --exclude`). `filesWithoutMatch:true` lists the files with no matching line (like `grep -L`); asking for both file lists is refused.
+- Test: `test/grep-project-exclude.test.js`. Live-verified 2026-12-24.
+
+## run-command: files changed through the shell (XW4, 2026-12-24)
+
+- The reply lists `filesChangedByCommand` (count and up to 10 paths). `get-edit-stats` counts `commandsThatChangedFiles` and `filesChanged` under `run_command.outcomes`.
+- Looks only at the project that holds `cwd`, skips `.mcp-ignore` entries, and counts nothing when the project is over 5,000 files or takes over 2 s to read. Build output and anything else that changes during the command is counted too.
+- Test: `test/command-shell-edits-stats.test.js`. Live-verified 2026-12-24.
+
+## get-edit-stats: why edits failed (S8, 2026-12-24)
+
+- New `_faultTable` in the report: one row per fail reason with a total and a count per edit tool, biggest first. Rows can overlap (`insert` / `delete` tally a shared and an own reason for one failure). Left out when nothing failed.
+- Test: `test/get-edit-stats.fault-table.test.js`. Live-verified 2026-12-24.
+
+## Glob `**/` also matches no folder (XW25, 2026-12-24)
+
+- `lib/**/*.js` now matches files directly in `lib` as well as in subfolders; before, `**/` needed at least one folder. A leading `**/` still starts at a folder boundary. Affects every `glob` / `excludeGlob` argument.
+- Test: `test/glob-regex.test.js` (red 3 of 10, then 11 of 11). Live-verified 2026-12-24.
+
+## session-notes: stable ids and export (XW19, XW20, 2026-12-24)
+
+- Each note shows an `[id ...]` taken from its creation time, so it survives edits and deletes. `id` can be passed instead of `index`.
+- New action `export` copies one project's notes to a new `.ndjson` file in TEMP.
+- Tests: `test/session-notes-id.test.js`, `test/session-notes-edit.test.js`. Live-verified 2026-12-24.
+## README and TODO brought up to date (2026-12-24)
+
+- README: test counts, `write-file` refusal, the `session-notes` part edits, which buffers `run-command` saves, and its known limits.
+## session-notes: smaller edits (XW20 part, 2026-12-24)
+
+- New actions `append` (add lines to one note) and `replace-text` (change text that occurs exactly once in it), and `read` with `index` returns one note.
+- Test: `test/session-notes-edit.test.js`. Live-verified 2026-12-24 after a restart.
+## run-command saves only its own project's buffers (XW10, 2026-12-24)
+
+- It used to save every modified buffer, including ones from other open projects. It now saves those in the project that holds `cwd` (or under `cwd` when no project does). Other modified buffers stay unsaved, are not reloaded over, and are listed as `leftUnsaved`.
+- Test: `test/preflight-scope.test.js`. Live-verified 2026-12-24: an unsaved file of another project stayed unsaved and was listed.
+## write-file refuses a call with no `text` (R3q, 2026-12-24)
+
+- A missing or misnamed `text` argument used to write an empty file and report success; with `overwrite:true` it wiped the file. It is now refused and nothing is written. `text:''` still makes an empty file.
+- Test: `test/write-file-text.test.js` (4 of its 6 checks failed before the fix). Live-verified 2026-12-24 after a restart.
+## New tool `normalize-line-endings` (XW3, 2026-12-24)
+
+- Rewrites every line ending of a file to LF or CRLF and saves it. `dryRun:true` reports how many would change. A file holding a NUL is refused, as is a file that is not valid UTF-8 unless `allowInvalidUtf8:true`.
+- In the `fileAdmin` group, which is off by default (switch it on with `enable-group`). It is registered inside the edit block, so `edit` must be on too.
+- Test: `test/normalize-line-endings.test.js`. Live-verified 2026-12-24 on a scratch file with mixed endings (dry run and commit to LF); the NUL refusal was not reached live.
+## `run-command` counts test runs; its description explains doubled backslashes (XW5 part and XW16, 2026-12-24)
+
+- When one of the last 5 output lines reads "N passed, M failed", `run-command` counts `testsPassed` or `testsFailed` under `outcomes` in `get-edit-stats`, for direct and background runs. These are not hits or misses. Other summary styles and compiler output lines are not counted.
+- The `run-command` description says a backslash shows doubled in its JSON replies and should be typed once.
+- Test: `test/command-test-outcome-stats.test.js`. Live check `test/live/todo-1224.js` passed 2026-12-24.
+## The disable-group prompt has labelled sections (G10, 2026-12-24)
+
+- The group buttons are shown under Edit, Search, Nav / file, RE / Ghidra, Kernel and Other (`debugging`), like the stats panel.
+- Test: `test/tool-catalogue.group-sections.test.js`. Checked live 2026-12-24 (PJ, screenshot).
+## A skipped rescue is now named (R2g, 2026-12-24)
+
+- With `occurrence` above 1 the whitespace/unicode rescue is not run. If it would have found the text, the "content not found" refusal now says so and what to do.
+- Test: `test/match-engine.rescue-skipped.test.js`. Live check `test/live/todo-1224.js` passed 2026-12-24.
+## A part-line `replace` that finds nothing says where the text is (R2b, 2026-12-24)
+
+- "fragment not found in scope" now adds one of: the line outside the scope that holds the text, a line that differs only in case or spacing, or the closest line. Nothing is added when no line is close. For a multi-line `old_str` only its first line is compared, and the message says so.
+- Test: `test/replace-fragment.near.test.js`. Live check `test/live/todo-1224.js` passed 2026-12-24.
+## `replace-function-body` checks its result; the reload guard compares contents (R3a part and S7, 2026-12-24; live-verified 2026-12-24)
+
+- `replace-function-body` now warns when the new body unbalances braces, comments or `#if`, and suggests the signature as an anchor when `afterLine` or `beforeLine` picked the function. It commits through `ctx.commit` like `insert`.
+- The structure warning no longer needs the file to be open in a tab (all tools that declare it).
+- The S7 guard compared modification times. A time restored by a program is not exact, so an unchanged file blocked every later reload. It now compares contents.
+- Test: `test/replace-function-body.checks.test.js`, live check `test/live/replace-function-body.js`.
+## A new client connection no longer half-reloads the server (S7, 2026-12-24; live-verified 2026-12-24)
+
+- Each new client session re-read `mcp-registration.js`, `tool-framework.js`, `schema.js` and `lint-helpers.js` but kept every other module cached. After an edit, new code could run against old: on 2026-12-24 `insert` failed with `bumpModifiers is not a function`.
+- Now, if any other module has changed since start, nothing is reloaded: the loaded set stays in use and Pulsar shows one warning to restart. Chosen over also reloading `edit-stats.js`, which would have lost the counts of sessions still connected.
+- Limit: an edit made after Pulsar starts but before the first client connects is not covered.
+- New `lib/reload-guard.js`; test `test/reload-guard.test.js`, live check `test/live/reload-guard.js`.
+## `run-command` description warns about the blank `ExitCode` (XW8, 2026-12-24)
+
+- Windows PowerShell 5.1 often leaves `ExitCode` blank after `Start-Process -PassThru` unless `$p.Handle` is read before waiting. The tool description now says so.
+- Also new: `test/session-404.test.js` (R3f), source checks on the 404 and 400 answers for unknown and missing session IDs.
+
+## Stats panel shows failed hints (S1, 2026-12-24; live-verified 2026-12-24)
+
+- Each tool row now has a `hints failed:` line beside `hints:`, for the tools that count hint success and failure.
+- Test: `test/hints-failed-row.test.js` (the panel part is a source check).
+
+## `sed` failures are written to the fault log (S6, part, 2026-12-24; live-verified 2026-12-24)
+
+- A scope hint that is not found or is ambiguous, a script that does not parse or fails to run, and a script that changes nothing now each write one record for `get-failure-log`. Before, only the counters moved.
+- Test: `test/sed-fault-log.test.js`.
+## Failures counted in the kernel check tools (S6, part, 2026-12-24; live-verified 2026-12-24)
+
+- `checkpatch`, `check-struct`, `namingcheck` and `check-function-docs` now count hits and failures. Before, `checkpatch` counted nothing, `check-struct` counted only calls (as hits), `check-function-docs` counted under a hyphenated key that `get-edit-stats` does not read, and the lifetime totals of the two naming and docs tools stayed at zero.
+- New counters: `cannotRead` (those four and `insert-function-doc`), `notSupported` (`check-struct`). `check-struct` failures now count as faults in the totals. A `hit` is a file that was read and checked.
+- Test: `test/kernel-check-stats.test.js`.
+## Edit stats count the hint modifiers (S5, 2026-12-24; live-verified 2026-12-24)
+
+- `insert`, `replace` and `sed` accepted `hintRadius`, `ifdefEdge`, `fuzzyWhitespace` and `fuzzyContent` (`sed` not the last) but counted some or none of them in `hintsUsed`. Each given one is now counted once; success rates are unchanged.
+- Test: `test/hint-modifier-stats.test.js`.
+
+## Line-ending mix in `get-file-summary` and the repo map (XW2, 2026-12-24; live-verified 2026-12-24)
+
+- `get-file-summary` returns `lineEndings`, for example `LF 5980, CRLF 108 (mostly LF)`.
+- The repo map's health flag `[crlf xN]` is now `[endings: ...]` with the same wording, still only for files that have CRLF lines.
+- Test: `test/line-endings-report.test.js`.
+
+## `insert` refuses an after anchor together with its before twin (XW14, 2026-12-24; live-verified 2026-12-24)
+
+- `afterString` with `beforeString` (also the `Content`, `Function` and `Symbol` pairs) inserted at the `after` side and ignored the other without saying so. It is now refused, nothing changes, and it counts as `fails.conflictingAnchors`.
+- Test: `test/insert-conflicting-anchors.test.js`.
+
+## Edit stats count a command that did not run (2026-12-24; live-verified 2026-12-24)
+
+- `run_command` gained the misses `declined`, `unanswered` (no answer, or the panel closed), `noPanel` and `cancelled` (not started, or ended by a cancel). Before, a command that was not run left no trace.
+- They count as misses, not faults, so the hit percentage is unchanged.
+- Test: `test/command-notrun-stats.test.js`.
+
+## Destructive-command prompt: answers before the client gives up (XW9, 2026-12-24; live-verified 2026-12-24)
+
+- The Run/Cancel prompt now waits 45 seconds, not 120. MCP clients commonly give up at 60 s, so the caller saw a time-out with no result, and a later click on Run still ran the command.
+- A command that was not run is reported with the reason, the word that needed approval (`matched` inside the reason) and, on time-out, `Not approved` and a request to ask the user before sending it again.
+- A command approved late in the window that then runs long can still outlast the client. `background:true` does not change the wait.
+- Test: `test/command-confirm.test.js` 4d and X1 to X5.
+
+## Session notes: a write with no `project` says which project was picked (XW17, 2026-12-24; live-verified 2026-12-24)
+
+- With more than one project open, the reply now warns that the project was picked from the active file (or was the first open project), names the other open projects, and gives the call that removes the note so it can be written again.
+- Nothing changes when `project` is given or only one project is open. `project` is still optional.
+- Test: `test/session-notes-store.test.js` 6s to 6w.
+
+## Session notes: index tags read `[note N]` (XW18, 2026-12-24; live-verified 2026-12-24)
+
+- A read showed each note's index as a bare `[3]`, which a bracketed number in a note body could not be told from. Tags are now `[note 3]`, and the hint line says only those are indexes. Note text is unchanged.
+- The stored file and `edit` / `delete` (by position) were never affected.
+- Test: `test/session-notes-store.test.js` 6p to 6r.
+
+## Cancel: `batch` stops, and a command started by `execute` or `batch` is ended (XW24, 2026-12-24; live-verified 2026-12-24)
+
+- A client cancel now stops `batch`: no further step starts, and the reply says `Cancelled by the client.`
+- A `run-command` running inside `execute` or `batch` is ended on a cancel, child processes included. A call that had not started does not start.
+- A `run-command` called directly and already started still runs to its end, as before. One whose request was already cancelled is not started.
+- Test: `test/cancel.test.js`. Live: `node test/live/cancel.js`.
+
+## `npm audit fix`: six of the seven vulnerable packages updated (H15, 2026-12-24)
+
+- `cross-spawn` 7.1.2, `body-parser` 2.4.0, `dompurify` 3.5.2, `hono` 4.13.28, `@hono/node-server` 2.1.13, `fast-uri` 3.1.9 (and `iconv-lite` 0.7.3). `zod` 3 is left: its fix is the move to zod 4 (H8).
+- `npm audit fix` changed only `package-lock.json` and reported `up to date` with the old versions still in `node_modules`; `npm ci` installed them.
+- `npm ci` also removes the two hand-applied patches (`router`, `merge-descriptors`), because `patch-package` is not installed. Both patched `index.js` files were copied back.
+
+## `@//session-end` no longer resets the edit stats (H16, 2026-12-24)
+
+- The shortcut told the model to call `get-edit-stats` with `reset:true`. It now adds the totals to the notes and leaves the counters (`shortcuts.md`, `SHORTCUTS_SAMPLE` in `lib/chat-panel.js`). An existing copy of the shortcuts file is not rewritten.
 
 > Last audited against live code: 2026-11-03, latest pass: the regex work of 2026-10-28 to 2026-11-03 -- regex removed from every edit tool (TODO R2a), the `sed` change-report fix (R4i), the POSIX regex layer of the search tools with its `extended` parameter and grep syntax mode (R4g step 1, R4e, R4j), and `wordRegexp` and `lineRegexp` (R4g step 2), each live-verified after a restart, with the matching checked against real GNU grep 3.11 (`test/grep-oracle/`) and GNU sed 4.9 (`test/sed-oracle/`); not probed live: `find-text` and a positive `search-functions` match (both need an active editor) -- see the top five entries; the entries between them and 2026-10-25 were not re-audited in this pass; previous audit, 2026-10-25, latest pass: the `sed` tool rewrite (TODO R4a to R4d, 2026-10-18 to 2026-10-25, running real GNU sed 4.9 scripts, live-verified after a restart together with its scope hints and one real commit), the `replace-block` wording fix (R1l), the `replace-function-body` description fix (R1m) and the README and tool catalogue updates, each live-verified after a restart where it touches running code -- see the top entries; the entries between them and 2026-10-17 were not re-audited in this pass; previous audit, 2026-10-17, latest pass: the `replace` follow-up work of 2026-10-16 and 2026-10-17 (multi-line `fragment:true` spans, the cheap retry, and the outside-scope and mid-line failure handling, TODO R1a to R1i, plus the `matchSpan` move, R1f), each marked live-verified after a restart in its own entry -- see the top entries; the entries dated 2026-10-14 to 2026-10-16 below them were not re-audited in this pass; previous audit, 2026-10-12, latest pass: Stages 4 and 5 (`replace-all` and `sed` on pure planners), the engine failure-reason work of 2026-10-11 and the 2026-10-12 message fixes, all live-verified -- see the three top entries; previous audit, 2026-10-10, latest pass: the named-group replacement bug fixed in `replace-all`, `sed` and `replace-across-files` (new helper `unpackReplaceArgs`, live-verified after a restart), plus the Stage 2 tests and golden captures and the Stage 3 matcher `lib/edit-match.js` (pure, not wired) -- see the top entry; Stage 1 of the same plan (2026-10-09) is the entry just below it. Previous audit, 2026-10-08, latest pass: `replace` gained opt-in part-line mode (`fragment:true`) and two unit test files, both mutation-checked, live-verified after restarts -- see the 2026-10-08 entry below the Stage 1 one. Previous audit, 2026-09-30, latest pass: stats coverage and the stats panel completed (20 previously uncounted tools added to the schema, `replace`/`delete` and a Kernel group added to the panel, silent-counting defects fixed), stats side live-verified after a restart -- see the top two entries. Previous audit, 2026-09-27 (latest pass: `fuzzyWhitespace` now reindents on commit for `replace`, live-verified; audited and confirmed this is NOT shared across all engine tools -- `replace_block`/`replace_function_body` no-op by design, `applyEditSpan` and `str_replace`'s own commit path do not get it at all -- see the top entry.) Previous audit, 2026-09-24 (latest pass: S4e closed match-only, with Section 3's commit half deliberately not wired; the stats double-count fixed and live-verified; `_s4e_section3_fragment.js` header, README and this file corrected -- see the top entry. Earlier the same day: S4e: Section 2 (scope resolution) confirmed wired since 2026-09-23 and live-verified, including its `occurrence`-default ambiguity fix; `str_replace`'s `allSymbols is not defined` ReferenceError -- the real reason committed edits sat unsaved in the buffer -- fixed and live-verified after a restart, all 7 standing suites 213/213 clean; Section 3 wired and live-verified earlier the same day; see the second entry below. Earlier 2026-09-23 audit follows, where the "Sections 2 and 3 remain unwired" wording is now historical.) Previous audit, 2026-09-23 (S4e: Section 1 (dry-run preview) wired into `mcp-registration.js` and fully live-verified after a restart — all 7 standing tests clean, `get-diagnostics` 0/0/0, and a real live dry-run + commit through the actual edited code both confirmed the expected `🔍 DRY RUN`/`❯` output; Sections 2 and 3 remain unwired (bug-fixed, unit-tested, policy-approved from an earlier session — 2 confirmed bugs found+fixed: Section 3's wrong import path, Section 2's per-hint-type wording gaps plus a nonexistent `candidates` field fixed as `raw`; both open policy questions answered by the user: Section 1's marker/header byte-change approved, Section 3's two-hits-per-line counting confirmed correct; all 3 sections unit-tested clean 33/10/10 against real or mocked engine code); S4d: `buildReplacePreview`, the shared replace-style dry-run preview builder in `match-engine.js`, confirmed live-verified after a restart — 6/6 standing tests clean before and after, plus a new 16/16 functional test run directly against the real live module; still a pure addition, not wired into any tool yet; S4c: audit found `str_replace` already had sectionHint/preprocBlock/preprocSide, logHintFailure, and occurrence-on-hint from an earlier session; fixed the one confirmed remaining gap — `fuzzyWhitespace` forwarding on the afterString/beforeString scope-narrowing call — live; the structural "str_replace still doesn't call resolveScope() itself" gap remains, recommended to fold into S4e; S4b: new pure `lib/fragment-match.js` character-span matcher + `applyEditSpan` in `lib/match-engine.js`, additive only, not wired into any live tool yet, 29/29 new tests plus all 5 standing tests still clean — NOT live-restart-tested since nothing calls it yet; S4a: `str_replace` now delegates its own inline rescue to `lib/recover.js`, live-verified after a restart across all five `profiledMatch`/`partialMatchRescue` branches; S4 shared failure diagnosis and counters for `insert`/`delete`/`replace-block`, `delete` Mode 4 fuzzy/regex flags, the S4 regex row fix, per-line `^`/`$` anchors and the drift/exact-outside-scope wording changes all live-verified; `insert` `afterContent`/`beforeContent` now forward `regex`/`fuzzyContent` too, live-verified 2026-09-22 after a restart (closing the gap found the same day); the S3 identifier-boundary helper is unit-tested and not wired into any tool; earlier: engine occurrence safety S1, S2, S2b, S2c and S2d, hint-gap closure for `delete`/`read`, stats-counting fixes, and `retryOnFail` all live-verified; `apply-patch` dryRun-default shipped but NOT live-verified — see below)
 ## Version 0.26.0: `execute` added to the tool catalogue (2026-12-24)

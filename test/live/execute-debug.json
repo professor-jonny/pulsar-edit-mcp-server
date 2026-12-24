@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "tool": "execute", "name": "no tool call", "args": { "code": "return 'v=' + (1 + 1);", "timeoutMs": 4000 }, "expect": { "contains": "v=2" } },
+    { "tool": "execute", "name": "await only", "args": { "code": "await null; return 'w=1';", "timeoutMs": 4000 }, "expect": { "contains": "w=1" } },
+    { "tool": "execute", "name": "one call", "args": { "code": "const r = await call('grep-file', { filePath: 'lib/execute.js', query: 'function' }); return 'matches=' + r.json.matchCount;", "timeoutMs": 8000 }, "expect": { "contains": "matches=" } }
+  ]
+}

@@ -126,10 +126,10 @@ async function main() {
   const txt = store.formatNotes('Alpha', recs, {});
   check('6d the header names the project and the total', /^Project: Alpha \(3 note\(s\)\)/.test(txt), txt.slice(0, 80));
   check('6e it says that indexes are per project', /per project/i.test(txt));
-  check('6f consecutive records with one title are grouped under one heading', (txt.match(/## Alpha handover/g) || []).length === 1 && txt.includes('### Next  [1]'), txt);
-  check('6g every record carries its [index]', txt.includes('[0]') && txt.includes('[1]') && txt.includes('[2]'));
+  check('6f consecutive records with one title are grouped under one heading', (txt.match(/## Alpha handover/g) || []).length === 1 && txt.includes('### Next  [note 1]'), txt);
+  check('6g every record carries its [note N] index', txt.includes('[note 0]') && txt.includes('[note 1]') && txt.includes('[note 2]'));
   const tailTxt = store.formatNotes('Alpha', recs, { tail: 1 });
-  check('6h tail:1 shows only the last record but keeps its absolute index', tailTxt.includes('[2]') && !tailTxt.includes('[0]') && /showing last 1/.test(tailTxt), tailTxt);
+  check('6h tail:1 shows only the last record but keeps its absolute index', tailTxt.includes('[note 2]') && !tailTxt.includes('[note 0]') && /showing last 1/.test(tailTxt), tailTxt);
   check('6i an empty project says so', /No notes recorded yet for project "Alpha"/.test(store.formatNotes('Alpha', [], {})));
   check('6j unreadable lines are reported', /1 unreadable line/.test(store.formatNotes('Alpha', recs, { bad: 1 })));
   const others = [{ project: 'Alpha', count: 3, lastTitle: 'a' }, { project: 'Gamma', count: 1, lastTitle: 'newest note' }, { project: 'Beta', count: 0, lastTitle: '' }];
@@ -140,6 +140,29 @@ async function main() {
   const fa = store.formatAll([{ project: 'Alpha', records: recs, bad: 0 }, { project: 'Gamma', records: [{ ts: 'T9', title: 'g', section: null, items: ['q'] }], bad: 0 }, { project: 'Beta', records: [], bad: 0 }], {});
   check('6n project all shows each non-empty project under its own header', fa.includes('Project: Alpha') && fa.includes('Project: Gamma') && !fa.includes('Project: Beta'), fa.slice(0, 200));
   check('6o project all with nothing anywhere says so', /No notes recorded yet in any project/.test(store.formatAll([], {})));
+
+  // XW18: a bracketed number in a note body must not look like an index tag.
+  const tagged = store.formatNotes('P', [
+    { ts: 't', title: 'a', section: null, items: ['[7]', 'see [1] above'] },
+    { ts: 't', title: 'b', section: 'S', items: ['[0]'] },
+  ], {});
+  check('6p index tags read [note N], then the id', /^\[note 0\] \[id [0-9a-f]{8}\]$/m.test(tagged) && /^### S  \[note 1\] \[id [0-9a-f]{8}\]$/m.test(tagged), tagged);
+  check('6q bracketed numbers in a body are left as written', /^\[7\]$/m.test(tagged) && tagged.includes('see [1] above'), tagged);
+  check('6r the hint says which brackets are indexes', /Only \[note N\] tags are note indexes/.test(tagged), tagged);
+
+  // XW17: a write that did not name a project says which one was picked, and why, when there is a choice.
+  const two = [path.join(tmp, 'w17', 'First'), path.join(tmp, 'w17', 'Second')];
+  const pickN = (roots, activeFile) => (typeof store.pickedNotice === 'function' ? store.pickedNotice(roots, activeFile, 4) : null);
+  const byFile = pickN(two, path.join(two[1], 'a.js'));
+  check('6s picked from the active file: names it, the other project and how to move the note',
+    !!byFile && /picked from the active file/.test(byFile) && byFile.includes('"Second"') && byFile.includes('First') && /action:delete/.test(byFile) && /index:4/.test(byFile), String(byFile));
+  const byRoot = pickN(two, null);
+  check('6t with no active file it says the first open project was used', !!byRoot && /first open project/.test(byRoot) && byRoot.includes('"First"'), String(byRoot));
+  const outside = pickN(two, path.join(tmp, 'elsewhere', 'a.js'));
+  check('6u an active file outside every project counts as none', !!outside && /first open project/.test(outside), String(outside));
+  check('6v one open project: no warning', pickN([two[0]], null) === '');
+  const regW = fs.readFileSync(path.join(__dirname, '..', 'lib', 'mcp-registration.js'), 'utf8');
+  check('6w the write reply adds the notice only when no project was named', /pickedNotice\(/.test(regW) && /project\s*\?\s*''\s*:\s*notesStore\.pickedNotice\(/.test(regW));
 
   // ---- 7. migrating the old single file ---------------------------------------------------------
   const mroot = path.join(tmp, 'mig');

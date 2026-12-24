@@ -20,5 +20,5 @@
 
 @//session-end {
   write session notes summarising what was done and the current version
-  call get-edit-stats with reset:true
+  call get-edit-stats and add the totals to the notes (do not reset them)
 }

@@ -77,7 +77,7 @@
   font-size: @input-font-size;
 }
 
-#send-button {
+#send-button, #cancel-button {
   margin-top: 5px;
 }
 
@@ -104,6 +104,11 @@
   align-items: center;
   gap: 4px;
 }
+
+// ---- LLM server row (U4) ----
+.server-picker { margin-top: 4px; }
+.server-select { flex: 1; min-width: 0; }
+.server-form   { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
 
 .model-combo-clear {
   flex-shrink: 0;

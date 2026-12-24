@@ -140,7 +140,7 @@ async function main() {
     check('4b the command, cwd and the default timeout are passed to the panel',
       log[2] && log[2][1] === 'rm x' && log[2][2].cwd === 'C:/w' && log[2][2].timeoutMs === DEFAULT_TIMEOUT_MS, JSON.stringify(log[2]));
     check('4c an approved answer is approved via the terminal', r.approved === true && r.via === 'terminal' && r.outcome === 'approved', JSON.stringify(r));
-    check('4d the default timeout is two minutes', DEFAULT_TIMEOUT_MS === 120000);
+    check('4d the default wait ends before an MCP client gives up at 60 s (XW9)', DEFAULT_TIMEOUT_MS === 45000);
   }
   for (const [outcome, re] of [['declined', /declined destructive command/i], ['timeout', /no answer within 5s/i], ['closed', /closed/i]]) {
     const r = await confirmDestructive({
@@ -215,6 +215,24 @@ async function main() {
     try { await revealCommandPanel(); } catch (_) { threw = true; }
     check('5d it never throws when there is nothing to show', threw === false);
     delete global.atom;
+  }
+
+  // ---- XW9: a refusal names the word that triggered the prompt and says nothing ran -------------
+  {
+    const ask = (outcome) => confirmDestructive({
+      command: 'echo a; Remove-Item x.txt', cwd: 'C:/w', notify: () => {},
+      getTerminalPanel: () => ({ askConfirm: async () => outcome }),
+    });
+    const late = await ask('timeout');
+    check('X1 the refusal carries the matched word', late.matched === 'Remove-Item', JSON.stringify(late));
+    check('X2 an unanswered prompt says it was not approved, not run, and why it was asked',
+      /not approved/i.test(late.reason) && /not run/.test(late.reason) && late.reason.includes('"Remove-Item"') && late.reason.includes('45s'), late.reason);
+    const no = await ask('declined');
+    check('X3 a declined prompt names the word too', no.reason.includes('"Remove-Item"') && no.matched === 'Remove-Item', no.reason);
+    const yes = await ask('approved');
+    check('X4 an approved command has no reason', yes.approved === true && yes.reason === null);
+    const panelDefault = fs.readFileSync(path.join(__dirname, '..', 'lib', 'command-terminal-panel.js'), 'utf8');
+    check('X5 the panel default matches', !/120000/.test(panelDefault));
   }
 
   // ---- 6. source wiring in lib/mcp-registration.js -----------------------------------------------

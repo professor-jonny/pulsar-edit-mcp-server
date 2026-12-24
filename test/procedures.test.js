@@ -99,7 +99,7 @@ function ok(label, cond, detail) {
   const shipped = P.listProcedures(path.join(__dirname, '..'));
   ok('16 the shipped example is listed', shipped.some(p => p.name === 'post-edit-verify'), JSON.stringify(shipped));
   const panelSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'chat-panel.js'), 'utf8');
-  ok('17 the panel tries a procedure before asking for an API key', panelSrc.indexOf('runFromChat(') > -1 && panelSrc.indexOf('runFromChat(') < panelSrc.indexOf('if (!apiKey)'));
+  ok('17 the panel tries a procedure before asking for an API key', panelSrc.indexOf('runFromChat(') > -1 && panelSrc.indexOf('runFromChat(') < panelSrc.indexOf('if (server.needsKey) {\n      this.showError'));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exitCode = fail ? 1 : 0;

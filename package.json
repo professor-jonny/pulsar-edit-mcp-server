@@ -184,7 +184,7 @@
           "type": "boolean",
           "default": false,
           "title": "File Admin Tools (off by default)",
-          "description": "move-file, copy-file, create-folder, rename-folder, get-includes-and-defines"
+          "description": "move-file, copy-file, create-folder, rename-folder, get-includes-and-defines, normalize-line-endings"
         },
         "debugging": {
           "type": "boolean",

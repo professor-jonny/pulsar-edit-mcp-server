@@ -14,7 +14,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 53,000 JSON characters served by `tools/list` for 51 tools (measured 2026-12-24 with the settings in use then) |
 | Source | `lib/` has 60 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 83 test files, 6,188 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 113 test files, 6,444 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (the XW items from the Xbox adapter field test, R-items, H-items) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -123,8 +123,8 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | `get-file-summary` | Structure of a file: functions, includes, defines, TODOs |
 | `save-all` | Save all modified editor tabs |
 | `list-tools` | Every tool with its group and enabled state |
-| `get-edit-stats` | Per-tool hits, failure reasons, hint usage. Compact by default (current session only, zero counters left out); `scope:'lifetime'` or `'both'`, `tool:'name'`, `full:true`, `reset:true` |
-| `session-notes` | Persistent notes, one file per project (see [Session notes](#session-notes-and-edit-stats)) |
+| `get-edit-stats` | Per-tool hits, failure reasons, hint usage. Compact by default (current session only, zero counters left out); `scope:'lifetime'` or `'both'`, `tool:'name'`, `full:true`, `reset:true`. `_faultTable` counts why edits failed, per reason and edit tool; `run_command.outcomes` counts files changed through the shell |
+| `session-notes` | Persistent notes, one file per project; `append` and `replace-text` change part of one note, `read` with `index` returns one, a note's stable `id` works instead of `index`, and `export` copies a project's notes to TEMP (see [Session notes](#session-notes-and-edit-stats)) |
 | `get-failure-log` | Query the structured fault log by `tool`, `reason`, `filePath`, `tail` |
 
 `enable-group` is also always available.
@@ -140,7 +140,7 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | `sed` | GNU sed 4.9 scripts on one file, run by our own implementation (BRE, or ERE with `extended:true`, `s///` flags, addresses, `{ }`, hold space, `a`/`i`/`c`). Scope hints restrict the script to a region. `w W r R e` are refused |
 | `replace-function-body` | Replace a named function's signature and body in one step; the function is found by the name in the first line of `newBody` |
 | `apply-patch` | Apply a unified diff to one file. Previews by default (`dryRun:true`). A failing hunk is retried with fuzzy, indent-aware matching and shown corrected; `confirm:true` applies the rescued version. For diffs from outside (for example `git diff`), not ones the model writes itself |
-| `write-file` | Write a whole file (`text`); a new path is created and opened, an existing file needs `overwrite:true` and goes through the buffer (undo works) |
+| `write-file` | Write a whole file (`text`); a new path is created and opened, an existing file needs `overwrite:true` and goes through the buffer (undo works). A call with no `text` is refused |
 | `read` | Read a section of any file without opening it, by the same anchors as the edit tools, or `startLine`/`endLine`, or `centerLine`/`nearLine` + `radius`. Ambiguous anchors are refused |
 | `get-structural-anchors` | List section banners and `#ifdef` names to use as anchors |
 | `get-selection` | The selected text and its range |
@@ -154,14 +154,14 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | `list-project-functions` | Every function definition with line numbers |
 | `file-line-count` | A file's line count without loading it |
 | `replace-across-files` | Literal find and replace across project files. The first call previews; `confirm:true` commits. Edits go through buffers (undo kept) and each file is saved; a failed save is reported as `NOT SAVED` or `PARTLY SAVED` |
-| `batch` | Run up to 25 tool calls in order in one request; stops at the first failure unless `stopOnError:false` |
+| `batch` | Run up to 25 tool calls in order in one request; stops at the first failure unless `stopOnError:false`, or on a client cancel |
 | `execute` | Run a short JavaScript program (QuickJS sandbox: no files, process or network) that calls the tools with `call`/`tryCall`, with loops and filtering; only the return value and `log()` lines come back. Edits and commands included, one call at a time; a client cancel stops it. Limits: `timeoutMs`, `maxToolCalls`, `maxOutputChars` |
 
 Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-project-path`, and `run-command` with `command-status` (see [Command Output panel](#command-output-panel)).
 
 ### File admin (5, off by default)
 
-`move-file`, `copy-file`, `create-folder`, `rename-folder` (open tabs are retargeted, undo history kept) and `get-includes-and-defines`.
+`move-file`, `copy-file`, `create-folder`, `rename-folder` (open tabs are retargeted, undo history kept), `get-includes-and-defines` and `normalize-line-endings` (a file's line endings to LF or CRLF).
 
 ### Navigation (4)
 
@@ -172,7 +172,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 | Tool | Description |
 |---|---|
 | `grep-file` | Search one file. `contextLines`, `occurrence:N`, `wordRegexp`, `lineRegexp`, `invertMatch`, `onlyMatching`, `countOnly`. Buffer-first, so unsaved edits are seen |
-| `grep-project` | Search the project; same options, plus `project:"name"` scoping |
+| `grep-project` | Search the project; same options, plus `project:"name"` scoping, `glob` / `excludeGlob`, and `filesWithoutMatch` (like `grep -L`). In a glob, `**/` also matches no folder. A matching binary file is only named, in `binaryFilesMatched` |
 
 `regex:true` is POSIX like `grep` (basic syntax; `extended:true` for `grep -E`), not JavaScript: `\d` is the letter d, `*?` is greedy, and a bare `| + ? ( ) { }` is literal in a basic regex. Matching is case-sensitive like `grep`; `caseSensitive:false` is `grep -i`, and a case-sensitive miss is re-run once ignoring case and reported. Without `regex:true` the query is a plain literal.
 
@@ -240,21 +240,22 @@ These give the model memory across sessions. Suggested protocol (repeat it in yo
 2. While working, if `replace` fails twice in a row call `get-edit-stats()` and read the failure class before retrying.
 3. At the end call `session-notes({ action: "write", project: "<name>", note: "..." })` with what worked, what failed and what would have saved a retry. Counters are saved to `session/session-stats.json` automatically; only `reset:true` flushes the session into the lifetime totals.
 
-Notes are NDJSON, one file per project folder, in `session/notes/`. `edit`, `delete` and `clear` need an explicit `project` and work by per-project `[index]`; deleting shifts later indexes down, so delete the highest index first. Keep one "current state" note updated in place rather than many parallel ones.
+Notes are NDJSON, one file per project folder, in `session/notes/`. `edit`, `delete` and `clear` need an explicit `project` and work by per-project index (shown as `[note N]`); deleting shifts later indexes down, so delete the highest index first. Keep one "current state" note updated in place rather than many parallel ones.
 
 The stats panel (**Packages → MCP Server → Show Edit Stats...**) shows the same counters, grouped as Edit, Search, Nav / file, RE / Ghidra, Kernel and Shell tools. Dry runs are counted separately and never as hits.
 
 ## Chat panel
 
-An LLM chat interface (when an API key is set) and a live display of tool activity from external clients. Open it with **Packages → MCP Server → Show Chat Panel** or `pulsar-edit-mcp-server:show-chat-panel`.
+An LLM chat interface (when an API key is set) and a live display of tool activity from external clients. Open it with **Packages → MCP Server → Show Chat Panel** or `pulsar-edit-mcp-server:show-chat-panel`. While a reply or a tool call is running, **Cancel** takes the place of **Send**: it stops both, keeps the text received so far, and the chat can go on from there. A tool that was already running may have finished its work.
 
-- **Model selector:** a searchable list fetched from the configured endpoint; the last model is remembered across restarts.
+- **Servers:** the row under the model list chooses the LLM server; Add, Edit and Remove manage the list. `Settings` is the endpoint and key from the package settings. Each server keeps its own API key (optional, for a local server) and model. The list is saved in `pulsar-edit-mcp-server-llm.json` in your Pulsar folder. The keys are plain text in that file, like the one in `config.cson`, so do not share it.
+- **Model selector:** a searchable list fetched from the chosen server; the last model of each server is remembered across restarts.
 - **`@//` shortcuts:** type `@//` in the input to pick a named block from `shortcuts.md` in the project root; it expands into the input for editing. The file is re-read on every trigger, and created with samples if missing.
 - Text is selectable and right-click offers Copy, Cut, Paste and Select All. Only text can be pasted, not images.
 
 ## Command Output panel
 
-`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds. `background:true` returns a job id at once (timeout default 10 minutes, stdin closed, the same destructive-command approval); `command-status` returns the state, exit code and new output, can wait up to 45 seconds or kill the job, and lists the jobs when no id is given. Jobs are forgotten, and killed, when Pulsar restarts.
+`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds. `background:true` returns a job id at once (timeout default 10 minutes, stdin closed, the same destructive-command approval); `command-status` returns the state, exit code and new output, can wait up to 45 seconds or kill the job, and lists the jobs when no id is given. Jobs are forgotten, and killed, when Pulsar restarts. A command's reply lists the project files it changed (`filesChangedByCommand`).
 
 When the working folder is in a git repository, the files (ignored ones excepted) are first snapshotted to a `refs/mcp/checkpoints/` ref, without touching your staging or branch. The result's `gitCheckpoint` gives the restore command.
 
@@ -262,14 +263,14 @@ When the working folder is in a git repository, the files (ignored ones excepted
 
 The server accepts connections from this computer only (`127.0.0.1` and `::1`).
 
-- **Before the command:** every open editor is checkpointed and modified buffers are saved so the shell sees current content. A buffer that cannot be saved does not stop the command; it is listed in `notSavedBeforeRun`.
+- **Before the command:** every open editor is checkpointed, and modified buffers in the project that holds `cwd` are saved so the shell sees current content. Modified buffers elsewhere stay unsaved and are listed as `leftUnsaved`. A buffer that cannot be saved does not stop the command; it is listed in `notSavedBeforeRun`.
 - **Output** goes live to the Command Output panel (a dockable pane), not the chat. You can type into the running process's stdin there, or close stdin, for commands that wait for input. `showOutput:false` keeps a noisy command out of the panel; do not use that for anything that might prompt.
-- **Destructive commands** (`rm`, `rmdir`, `del`, `rd`, `Remove-Item`, `format`, `git clean`, `git reset --hard` and similar) pause until you click **Run** in the panel; `confirm:true` does not skip it, and no answer within two minutes means the command is not run.
+- **Destructive commands** (`rm`, `rmdir`, `del`, `rd`, `Remove-Item`, `format`, `git clean`, `git reset --hard` and similar) pause until you click **Run** in the panel; `confirm:true` does not skip it, and no answer within 45 seconds means the command is not run, and the reply names the word that needed approval.
 - **Open the panel** with **Packages → MCP Server → Show Command Output Panel** or `pulsar-edit-mcp-server:show-command-terminal-panel`.
 
 > **Security warning:** `run-command` has unrestricted shell access. The destructive-command check is pattern-based and not exhaustive: commands that do damage indirectly (`patch`, `robocopy /purge`, output redirection, PowerShell scripts) are not caught, and it can match harmless commands that contain the words. If the panel cannot be opened a matching command is blocked. Run Pulsar in a sandboxed or virtual environment when this tool is on.
 
-Known limits of `run-command` (tracked in TODO.md): a foreground command over the timeout is killed (use `background:true`); the pre-run save covers all open buffers, not only the project's; the approval wait is not reported clearly to the caller.
+Known limits of `run-command` (tracked in TODO.md): a foreground command over the timeout is killed (use `background:true`); a command that reads a file of another project sees its last saved copy; changed files are not counted in a project over 5,000 files or one that takes over 2 s to read, and anything else that changes while the command runs is counted too.
 
 ## Emergency revert
 
@@ -295,7 +296,7 @@ Saving files under `lib/` restarts the server, so use `node test/check.js` (synt
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 83 files, 6,188 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 113 files, 6,444 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 
