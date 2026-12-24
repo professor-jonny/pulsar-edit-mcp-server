@@ -44,7 +44,7 @@ function plan(over) {
   const r = plan({ oldStr: 'total' });
   check('A refused', r.ok === false, r);
   eq('A reason', r.reason, 'ambiguous');
-  eq('A message', r.message, 'replace: the fragment appears 3 times in scope (lines 1, 3, 3). Pass occurrence:N or a scope hint to pick one. Nothing was written.');
+  eq('A message', r.message, 'replace: the fragment appears 3 times in scope (lines 1, 3 (x2)). Pass occurrence:N or a scope hint to pick one. Nothing was written.');
   eq('A statKeys', r.statKeys, ['fails.anchorAmbiguous', 'fragmentFails']);
   eq('A consecBump', r.consecBump, false);
   eq('A hintsFailed/logFault', [r.hintsFailed, r.logFault], [true, true]);
@@ -139,7 +139,7 @@ function plan(over) {
 }
 { // scope window narrows the candidates (row indexes are 0-based; message rows are 1-based)
   const r = plan({ oldStr: 'total', startRow: 2, endRow: 2 });
-  eq('S3 ambiguous inside window', r.message, 'replace: the fragment appears 2 times in scope (lines 3, 3). Pass occurrence:N or a scope hint to pick one. Nothing was written.');
+  eq('S3 ambiguous inside window', r.message, 'replace: the fragment appears 2 times in scope (lines 3 (x2)). Pass occurrence:N or a scope hint to pick one. Nothing was written.');
   const r2 = plan({ oldStr: 'total', startRow: 0, endRow: 0 });
   check('S3 window of one clean hit', r2.ok === true && r2.edit.row === 0, r2);
 }

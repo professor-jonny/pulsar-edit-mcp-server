@@ -281,7 +281,7 @@ if (m4) {
   ok('4 newLineCount2 is still read from the buffer', /newLineCount2\s*=\s*buffer\.getLineCount\(\)/.test(m4));
 
   // 5. failure handling untouched
-  ok('5 buildFailResponse({ still used once (occurrenceOutOfRange)', count(m4, /buildFailResponse\(\{/g) === 1);
+  ok('5 buildFailResponse({ used twice (occurrenceOutOfRange, and I3: two functions of that name)', count(m4, /buildFailResponse\(\{/g) === 2);
   ok('5 logMatchFailure({ still used 4 times', count(m4, /logMatchFailure\(\{/g) === 4, String(count(m4, /logMatchFailure\(\{/g)));
   ['startAmbiguous', 'startNotFound', 'endAmbiguous', 'endNotFound'].forEach((r) => ok('5 logMatchFailure reason ' + r, m4.includes("reason: '" + r + "'")));
   ok('5 diagnoseFailure( still used for both anchors', count(m4, /diagnoseFailure\(\{/g) === 2);

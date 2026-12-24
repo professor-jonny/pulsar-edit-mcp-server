@@ -348,7 +348,7 @@ ok('3 replace: no retry nudge, retryStash:false', !has(t, NUDGE) && r.retryStash
   const a = build(tool, {});
   const b = build(tool, { subject: subj });
   ok('4 ' + tool + ': a subject without midLine only renames the needle (R1k: old_str becomes ' + subj + ', nothing else changes)', textOf(a).split('old_str').join(subj) === textOf(b) && textOf(a).indexOf('old_str') >= 0 && textOf(b).indexOf('old_str') < 0, 'a=' + textOf(a).length + ' b=' + textOf(b).length);
-  ok('4 ' + tool + ': the delete nudge is kept (insert has none) and there is no retryStash key', (tool !== 'delete' || has(textOf(b), NUDGE)) && !(b && 'retryStash' in b), JSON.stringify(b && Object.keys(b)));
+  ok('4 ' + tool + ': no retry nudge (I4: only replace can merge a retry) and there is no retryStash key', !has(textOf(b), NUDGE) && !(b && 'retryStash' in b), JSON.stringify(b && Object.keys(b)));
 });
 
 // 5. wiring ------------------------------------------------------------------------------------------------------

@@ -13,8 +13,8 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Tools | 56 in the tool catalogue (34 on by default, 22 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 39,000 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 66 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 115 test files, 6,455 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Source | `lib/` has 67 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
+| Tests | 118 test files, 6,492 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -139,7 +139,7 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 |---|---|
 | `replace` | The default edit tool. `old_str` matches whole lines; `fragment:true` replaces just a part of a line or a multi-line span (hits glued to a longer identifier are refused unless `guardIdentifier:false`). Scope hints, `occurrence:N`, `fuzzyWhitespace`, `fuzzyContent`, `dryRun`. `edits:[{old_str,new_str}]` applies several literal edits together: one undo step, all or nothing, each must match exactly once, `dryRun` checks the whole set, `backup:true` copies the file to TEMP first. A whole-line replace keeps each line's LF or CRLF |
 | `insert` | Insert lines by anchor (`afterFunction`/`beforeFunction`, `afterString`/`beforeString`, `afterSymbol`/`beforeSymbol`, `betweenHint`, `banner`, `ifdefBlock`, `afterContent`/`beforeContent`), or `endOfFile`/`startOfFile`. Positional `afterLine`/`beforeLine`/`onLine` (with `expectedContent`) drift after other edits. `dryRun`, then `commitLastPreview:true` |
-| `delete` | Delete by content in six modes: `banner`, `ifdefBlock`, `inFunction`, `startContent`+`endContent`, `matchString` (`fragment:true` removes only the span), `startLine`+`endLine` (with `expectedContent`). Delete uses strict matching, no automatic rescue. Ambiguous anchors are refused with the candidate lines |
+| `delete` | Delete by content in six modes: `banner`, `ifdefBlock`, `inFunction`, `startContent`+`endContent`, `matchString` (`fragment:true` removes only the span), `startLine`+`endLine` (with `expectedContent`). Delete uses strict matching, no automatic rescue. Ambiguous anchors are refused with the candidate lines; an anchor that is only part of a line is refused with the `startLine`/`endLine` call that works |
 | `sed` | GNU sed 4.9 scripts on one file, run by our own implementation (BRE, or ERE with `extended:true`, `s///` flags, addresses, `{ }`, hold space, `a`/`i`/`c`). Scope hints restrict the script to a region. `w W r R e` are refused |
 | `replace-function-body` | Replace a named function's signature and body in one step; the function is found by the name in the first line of `newBody` |
 | `write-file` | Write a whole file (`text`); a new path is created and opened, an existing file needs `overwrite:true` and goes through the buffer (undo works). A call with no `text` is refused |
@@ -264,7 +264,7 @@ An LLM chat interface (when an API key is set) and a live display of tool activi
 
 ## Command Output panel
 
-`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds. `background:true` returns a job id at once (timeout default 10 minutes, stdin closed, the same destructive-command approval); `command-status` returns the state, exit code and new output, can wait up to 45 seconds or kill the job, and lists the jobs when no id is given. Jobs are forgotten, and killed, when Pulsar restarts. A command's reply lists the project files it changed (`filesChangedByCommand`).
+`run-command` runs a shell command (PowerShell on Windows, `/bin/sh` elsewhere) and returns stdout, stderr and the exit code. `cwd` defaults to the first project root; `"root:<rootFolderName>/<subpath>"` picks a root. `timeout` defaults to 30 seconds. `background:true` returns a job id at once (timeout default 10 minutes, stdin closed, the same destructive-command approval); `command-status` returns the state, exit code and new output, can wait up to 45 seconds or kill the job, and lists the jobs when no id is given. Jobs are forgotten, and killed, when Pulsar restarts. A command's reply lists the project files it changed (`filesChangedByCommand`), and warns when PowerShell damaged the text of one (`encodingWarning`: ANSI, UTF-16, a BOM or garbled characters).
 
 When the working folder is in a git repository, the files (ignored ones excepted) are first snapshotted to a `refs/mcp/checkpoints/` ref, without touching your staging or branch. The result's `gitCheckpoint` gives the restore command.
 
@@ -305,7 +305,7 @@ Saving files under `lib/` restarts the server, so use `node test/check.js` (synt
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 115 files, 6,455 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 118 files, 6,492 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

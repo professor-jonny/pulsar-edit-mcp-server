@@ -1,6 +1,31 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.26.0** (was 0.25.0). 0.26.0 adds every entry above `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## delete stays inside the named function, and three small items (I3, R2c, I4, H7, 2026-12-25)
+
+- **I3, a bug found on the way:** `delete` with `startContent`/`endContent` and `inFunction` began at that function but searched to the end of the file. A text that was not in the named function could be found, and deleted, in a later one. Both texts must now be inside the function; otherwise the call is refused and nothing is deleted.
+- With two functions of the same name (two `#ifdef` versions), `occurrence` now picks the function, as in the other modes; without it the call is refused. With one function `occurrence` still picks the start text.
+- **R2c:** the "fragment appears N times" message of `replace` lists a line once: `lines 1, 3 (x2)`.
+- **I4:** the "Retry cheaply" advice is shown only by `replace`, the one tool that can do it. `delete` and `replace-function-body` offered it too, but such a call could not work.
+- **H7:** the last two dependency patches, the `postinstall` script and the `patch-package` dependency are gone (Node 20 in Pulsar needs neither patch). The lock file lost only `patch-package` and its own dependencies.
+- `test/cancel.test.js` cancelled after a fixed time and failed on a busy machine; it now cancels once the command is running. A possible rare gap in ending a command is noted as H18.
+- Tests: `test/delete-same-name-function.test.js`. Live check pending a Pulsar restart.
+
+## Why delete failed so often, and a shorter refusal (I1, 2026-12-25)
+
+- **Measured again:** `delete` succeeds 92 percent of the time (200 of 217 lifetime calls), close to `insert` (91) and `replace` (97). The old 13 to 18 percent came from before the counters were fixed (2026-09-24) and before all six modes moved to the shared engine (2026-11-12). Of the 30 failures logged since then most are our own test files; the real ones are mainly a `startContent` that is only part of a line, a missing indentation, and a function name that is not in the file.
+- **The refusal gives the call that works:** when `startContent` or `endContent` is only part of a line, and each text is in exactly one line, the reply ends with `startLine:N, endLine:M, expectedContent:"..."`. Nothing is deleted without that second call, and the call is not offered when a text is in more than one line.
+- **Long lines are cut** at 300 characters in the "Closest area found" block of every edit tool, and in the lines shown after `startContent`. One refused `delete` on TODO.md had returned about 10 KB.
+- Code: `anchorRangeCall` in `lib/mid-line-hint.js`, `clipLine` in `lib/fail-diagnostics.js`. Tests: `test/delete-anchor-range.test.js`. Live check pending a Pulsar restart.
+
+## run-command keeps special characters and reports files that PowerShell damaged (H10, H11, 2026-12-25)
+
+- **Output:** Windows PowerShell 5.1 printed in the console code page (850 here), so an em dash came back as a hyphen and an accented letter as garbage. Each command now starts with a line that sets the console output to UTF-8; `cmd` programs such as `dir` follow it. A script that starts with `using`, `param` or a comment runs without that line. The reply shows the command as it was given; a PowerShell error message counts one line more than before.
+- A character that arrives split over two pieces of output is no longer broken, in direct and in background commands.
+- **Files:** `Set-Content` writes ANSI, `>` and `Out-File` write UTF-16, `-Encoding UTF8` adds a BOM, and reading a UTF-8 file without `-Encoding` and saving it garbles it. Changing those defaults would change what a command means, so they stay. Instead, after a command that writes text, the files it changed are checked and the reply gets an `encodingWarning` with the file, the problem and what to use instead. A background job can only say it in the Command Output panel. Limits: the first 10 changed files, up to 2 MB each, and a file that was already damaged is reported too.
+- Not done: using PowerShell 7 when it is installed (now H17); the planned start-up probe is not needed, because the output is simply set right.
+- Code: `lib/shell-encoding.js`. Tests: `test/shell-encoding.test.js`. Live check pending a Pulsar restart.
+
 ## TODO.md cleared of finished items (2026-12-25)
 
 - Removed because they are finished; their own entries are further down: R2b, R2d, R2g, R2h, R3a, R3f, R3q, R4g, F2, S1, S5, S7, S8, G8 (tiers 1 to 3), G10, H15, H16, XW1 to XW5, XW7 to XW14, XW16 to XW20, XW22, XW24 and XW25, and tier 1 of G7 (the structure check runs in `insert`, `replace`, `delete` and `replace-function-body`).

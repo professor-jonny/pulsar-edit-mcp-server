@@ -87,8 +87,8 @@ for (const tool of ['delete', 'insert', 'replace']) {
 }
 ok('a plain delete failure without a subject still says old_str (control)', /old_str/.test(build('delete', buf, occ1, 'const count = 2;', undefined)));
 
-// the delete retry line already names matchString (RETRY_FIELD_BY_TOOL) and must keep doing so
-ok('delete retry line names matchString', /\{ filePath, matchString: /.test(build('delete', buf, sc(), 'zzz_absent();', 'matchString')));
+// I4 (2026-12-25): delete cannot merge a bare retry, so its failure text does not offer one
+ok('delete offers no bare retry', !/\{ filePath, matchString: |Retry cheaply/.test(build('delete', buf, sc(), 'zzz_absent();', 'matchString')));
 
 // R1j mid-line wording is unchanged: per-tool subject in the NOTE
 {

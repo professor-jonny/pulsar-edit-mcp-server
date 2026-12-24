@@ -35,10 +35,8 @@ t('retryNudge(replace) names old_str and replace', () => {
   assert.ok(n.includes('call replace again with just { filePath, old_str:'), n);
 });
 
-t('retryNudge: the existing tools are unchanged', () => {
-  assert.ok(retryNudge('delete').includes('call delete again with just { filePath, matchString:'));
-  assert.ok(retryNudge('replace-block').includes('call replace-block again with just { filePath, anchor:'));
-  assert.ok(retryNudge('replace-function-body').includes('call replace-function-body again with just { filePath, anchor:'));
+t('retryNudge: a tool that cannot merge a retry does not offer one (I4, 2026-12-25)', () => {
+  for (const tool of ['delete', 'replace-block', 'replace-function-body']) assert.strictEqual(retryNudge(tool), '', tool);
 });
 
 t('retryNudge: a tool with no entry gets an empty string', () => {
