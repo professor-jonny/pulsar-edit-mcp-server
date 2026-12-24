@@ -7,7 +7,7 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 
 ## Current status
 
-- Version: 0.26.0
+- Version: 0.27.0
 - Tests: `npm test` (runs `node test/run-all.js`) - 122 test files, 6543 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.

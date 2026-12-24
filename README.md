@@ -6,20 +6,23 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 > **Beta software**  --  tested but not production-hardened. Bug reports and suggestions are welcome.
 
-## Status (version 0.26.0)
+## Status (version 0.27.0)
 
 | | |
 |---|---|
 | Tools | 57 in the tool catalogue (35 on by default, 22 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 39,400 JSON characters served by `tools/list` for the 43 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 67 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
+| Source | `lib/` has 69 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
 | Tests | 122 test files, 6,543 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
 Recent changes worth knowing about (details in the CHANGELOG):
 
+- `verify-file` checks one file in one call (structure, compiler, linter, kernel style) and shows what is new since the last git commit.
+- A `run-command` that reaches its `timeout` ends the whole program, not only the shell. Output keeps special characters, and a file that PowerShell damaged is reported.
+- `delete` with `inFunction` never matches text outside that function.
 - The chat panel has a Cancel button and a list of LLM servers, each with its own API key and model.
 - Tool definitions are about a quarter smaller; `apply-patch` and `replace-all` moved to the `advancedEdit` group, which is off by default.
 - `grep-file` and `grep-project` give the same lines, counts and context as GNU grep 3.11, and `grep-project` only names a matching binary file.
