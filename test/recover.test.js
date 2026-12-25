@@ -20,17 +20,17 @@ function block(name, fn) {
 }
 
 const STRIPPED = {
-  rebuiltNeedle: 'const a = 1;\nconst b = 2;',
+  rebuiltNeedle: 'const a = 1;\nconst b = 2;', startLine: 0, lineCount: 2,
   tags: { fuzzyWhitespace: true, fuzzyContent: false, autoStripComment: true },
   salvagedComment: '// two',
 };
 const WS_ONLY = {
-  rebuiltNeedle: 'const a = 1;',
+  rebuiltNeedle: 'const a = 1;', startLine: 0, lineCount: 1,
   tags: { fuzzyWhitespace: true, fuzzyContent: false, autoStripComment: false },
   salvagedComment: null,
 };
 const UNI_ONLY = {
-  rebuiltNeedle: 'const s = "hi";',
+  rebuiltNeedle: 'const s = "hi";', startLine: 0, lineCount: 1,
   tags: { fuzzyWhitespace: false, fuzzyContent: true, autoStripComment: false },
   salvagedComment: null,
 };

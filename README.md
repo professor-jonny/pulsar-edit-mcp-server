@@ -14,7 +14,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 36,900 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 70 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 132 test files, 6,726 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 133 test files, 6,733 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 

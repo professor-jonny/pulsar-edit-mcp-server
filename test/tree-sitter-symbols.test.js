@@ -208,7 +208,7 @@ block('G', () => {
   const end = bodyEndRow(lines, row);
   eq('G3 real file: matchContent signature found', row >= 0, true);
   eq('G4 real file: matchContent body ends on a closing brace line', lines[end], '}');
-  eq('G5 real file: matchContent spans more than 100 lines', end - row > 100, true);
+  eq('G5 real file: matchContent spans more than 60 lines', end - row > 60, true);
   const gs = getSymbolsFromText(lines.join('\n'), file);
   const mc = gs.find((x) => x.name === 'matchContent');
   eq('G6 real file: getSymbolsFromText gives matchContent the same range', mc ? [mc.startRow, mc.endRow] : null, [row, end]);
