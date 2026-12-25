@@ -1,20 +1,29 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.27.0** (was 0.26.0). 0.27.0 adds every entry above `## Version 0.26.0`: the new `verify-file` and `normalize-line-endings` tools, a Cancel button and a list of LLM servers in the chat panel, smaller tool definitions with `apply-patch` and `replace-all` off by default, search options and results that match GNU grep, `run-command` timeouts that end the whole program, output that keeps special characters, a list of the files a command changed, stable session-note ids, and the fixes dated with them. 0.26.0 adds every entry from there down to, but not including, `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## Correct one wrong field without resending the call (F1, F3, 2026-12-25)
+
+- When an `insert` anchor, a scope hint of `replace` or `replace-function-body`, or the `startContent` / `endContent` of a `replace` is not found, the reply now ends with the short retry, e.g. `insert({ filePath, afterString:'<corrected>' })`. The rest of the failed call, the new text included, is kept. Before, only `old_str` of `replace` could be corrected this way.
+- Another anchor may take the place of the wrong one (`beforeString` for `afterString`); two anchors are not a retry. It works once, for the same file, until any tool edits that file. A dry run stays a dry run. It is not offered for a wrong path or a refused call.
+- After a wrong scope hint, `replace` no longer accepts a bare `{ filePath, old_str }`, which kept the wrong hint and failed again.
+- `delete` is left out: one anchor alone is a complete delete there.
+- `replace` with a `startContent` or `endContent` that is only part of a line gives just the whole line to pass; the general diagnosis around it contradicted itself.
+- Counted in `retryMerges`, `retryMergeHits` and `retryMergeFails`. Code: `lib/retry-field.js`, `lib/tool-framework.js`. Tests: `test/retry-field.test.js`.
+
 ## Smaller tool definitions, second pass (XW23, 2026-12-25)
 
 - 39,704 characters (43 default tools) to 36,850 (42). The limit in `test/tool-sizes.test.js` went from 40,000 to 38,500.
 - The `regex` option that was removed on 2026-10-28 is no longer listed by `replace`, `insert`, `delete`, `read` and `replace-function-body`. A call that sends `regex:true` is still refused with the pointer to `sed`.
 - `insert-function-doc` moved to the `kernelChecks` group, which is off by default: it is for Linux-kernel-style C only and was never used here.
 - Shorter texts for `goto-focus`, `close-file`, `open-file`, `highlight-range`, `enable-group`, `list-tools` and `get-failure-log`.
-- Tests: `test/regex-unlisted.test.js` (over the real SDK), `test/tool-sizes.test.js`, `test/tool-groups.test.js`. Live check pending a reload.
+- Tests: `test/regex-unlisted.test.js` (over the real SDK), `test/tool-sizes.test.js`, `test/tool-groups.test.js`. Live-verified 2026-12-25.
 
 ## `replace` a whole block by its first and last line (R2f, 2026-12-25)
 
 - `replace` takes `startContent` + `endContent` instead of `old_str`: the block from that line to the nearest such end line is replaced, without quoting it. `inclusive:false` keeps the two lines. Same rules as `delete` with that pair: whole lines, both inside the scope hint, an ambiguous start is refused (or picked with `occurrence:N`), and a nearest end is taken. The reply names the lines that went; `dryRun:true` shows them.
 - It goes through the normal whole-line path, so line endings, the structure check, lint and one undo step are the same. It cannot be combined with `old_str`, `edits`, `fragment` or the fuzzy flags.
 - When a text is only part of a line, the refusal gives the whole line to pass. Such edits are counted as `rangeCommits`.
-- Code: `lib/replace-range.js`. Tests: `test/replace-range.test.js`. Live check pending a reload.
+- Code: `lib/replace-range.js`. Tests: `test/replace-range.test.js`. Live-verified 2026-12-25.
 
 ## New server code without a Pulsar restart: `reload-server` (2026-12-25)
 
@@ -25,7 +34,7 @@
 - Code that does not load, or cannot register its tools, is refused and the old code goes on working.
 - **Live data (H19):** `edit-stats.js` and `command-jobs.js` can be replaced too. The new code takes over the counts and the background jobs; the old statistics module stops writing and removes its exit hooks. Statistics are written only by a module that holds the saved totals, so a failed reload (or a very early write at start) cannot overwrite the lifetime numbers with zeros.
 - Still a restart: the package file, the panels, `reload-guard.js` and `mcp-ignore.js`.
-- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`, `takeOver` in `lib/edit-stats.js` and `lib/command-jobs.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live-verified 2026-12-25: a new connection keeps the loaded code. The prompt itself is still to be tried in Pulsar.
+- Code: `lib/reload-guard.js`, `lib/pulsar-edit-mcp-server.js`, `takeOver` in `lib/edit-stats.js` and `lib/command-jobs.js`. Tests: `test/reload-guard.test.js`, `test/reload-server.http.test.js` (the package file over HTTP, with a fake page for the prompt), `test/live/reload-guard.js`. Live-verified 2026-12-25: a new connection keeps the loaded code. With nobody at the screen the prompt closed after 45 seconds and nothing changed; pressing Reload is still to be tried.
 
 ## Better advice after a failed edit, and crashes are counted (F4, S6 part, 2026-12-25)
 
