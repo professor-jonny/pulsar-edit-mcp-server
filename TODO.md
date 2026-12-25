@@ -8,12 +8,12 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 ## Current status
 
 - Version: 0.27.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 134 test files, 6754 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 136 test files, 6794 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
-- Built, tests pass, not live yet (needs a full restart for the dialog width): the wrong-line fix of tolerant matches (R2i), the project limit of `get-compiler-diagnostics`, the note for models without tools (U2) and the panel rows (S2).
-- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the width of the Edit Stats and Fault Log dialogs.
+- Built, tests pass, not live yet: `view-panel` closes the dialog that it opened (G2; the first version left it open).
+- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the note for models without tools (U2).
 
 ## Working on this project
 
@@ -107,13 +107,11 @@ Checkpoint refs before `run-command` are DONE and live-verified (2026-12-23, see
 
 **If G1 lands, these are probably redundant:** G3 (session edit highlights), G4 (inline diff in chat) and G5 (disk-backed checkpoints). Do G1 first and then re-assess.
 
-### G2 - UI snapshot tool (MEDIUM for text mode, LOW for image mode)
-Let the LLM see what the Pulsar panels show (stats, fault log, chat, Command Output) so it can verify UI changes itself after a restart.
+### G2 - UI snapshot tool (LOW; text mode is done, image mode is left)
+Stage 1 is the tool `view-panel` (group `debugging`, `lib/panel-text.js`, see CHANGELOG.md): text only, a fixed list of panels, no typed text, no editors, keys blanked.
 
-- [ ] **Stage 1, text mode (build first).** Inputs: CSS `selector`, optional `maxChars`, a `list` mode returning open panels and pane items, and an optional Atom `command` + `delayMs` to open a panel and read it in one call. Returns the visible text and basic structure. Cheap, works on every client, and exposes only what the panel already shows.
-- [ ] **Stage 2, image mode (only if a visual bug needs it).** `capturePage` of the window or a selector's rectangle, downscaled to about 1280 px wide, JPEG by default. Untested here: whether `capturePage` works from inside this package, whether the tool framework assumes `content[0].text`, and whether the chat panel and other clients render image blocks.
+- [ ] **Stage 2, image mode (only if a visual bug needs it).** `capturePage` of the window or of a panel, downscaled to about 1280 px wide, JPEG by default, off by default. A picture can hold what the text mode leaves out (editors, typed text), so it needs PJ's decision first. Untested here: whether `capturePage` works from inside this package, whether the tool framework assumes `content[0].text`, and whether the chat panel and other clients render image blocks.
 
-Decide first: (1) privacy - any connected MCP client could read whatever the editor shows, and whether the `/mcp` endpoint requires authentication is unchecked; put the tool in its own tool group and keep image mode off by default; (2) client support for image blocks, keeping text mode as the fallback; (3) a new small group in `lib/tool-catalogue.js`; (4) the three stats places (see "Working on this project"), plus the README tool table and CHANGELOG; (5) verification: restart, call the tool on the stats panel, compare with the screen once, and confirm it is counted.
 Not proposed: capturing outside the editor window, screen recording, or driving the UI with clicks and keystrokes.
 
 ### G3 - Session edit highlights (gutter) (was HIGH; likely redundant after G1)

@@ -1,6 +1,16 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.27.0** (was 0.26.0). 0.27.0 adds every entry above `## Version 0.26.0`: the new `verify-file` and `normalize-line-endings` tools, a Cancel button and a list of LLM servers in the chat panel, smaller tool definitions with `apply-patch` and `replace-all` off by default, search options and results that match GNU grep, `run-command` timeouts that end the whole program, output that keeps special characters, a list of the files a command changed, stable session-note ids, and the fixes dated with them. 0.26.0 adds every entry from there down to, but not including, `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## New tool `view-panel` (G2 stage 1, 2026-12-25)
+
+- A client can read what a panel of this package shows, to check a change itself: `edit-stats`, `fault-log`, `chat`, `command-output`, `dialog` (the one that is open) or `notifications` (the last 10). Without `panel` it lists them and says which are open. `find` keeps only lines with a text; `maxChars` and `offset` page through it.
+- A closed Edit Stats or Fault Log dialog is opened, read and closed again; one that the user has open is left open. The panels in the docks are never opened.
+- It reports content that is drawn past the right edge of its box, as in the Edit Stats dialog of 2026-12-25.
+- Limits on purpose: a fixed list of panels, so not the settings page with the API key; no free CSS selector and no free editor command, which the first design had; typed text and file editors are left out; keys are blanked. Group `debugging`, off by default.
+- Tried live on 2026-12-25: it read Edit Stats (1000 px wide, nothing past the edge), Command Output and the notifications. It did not know the Edit Stats dialog that it had opened, because that has no title, and left it open; it now closes whatever its own command opened.
+- `test/commit-flag.test.js` checks for 15 kinds of edit that a waiting preview for the same file is dropped.
+- Code: `lib/panel-text.js`. Tests: `test/panel-text.test.js`.
+
 ## Smaller items (XW23, U2, S2, I5, XW21, 2026-12-25)
 
 - `get-compiler-diagnostics` with `scope:'project'` compiled every C file of every open project, one by one, without a limit. It now takes the project of the active file (or `project:'<folder>'`), stops after 40 s or when the client cancels, and says how many files it checked and how many it did not.
@@ -16,7 +26,7 @@
   - With a Unicode difference, a position in the simplified text was used in the real text. An arrow, a box-drawing line or a zero-width character above the match shifted it, to one line more or to other lines.
   - With an indentation difference, the text was searched for again from the top, so `}` could be found inside an earlier `} else {`.
 - Both now use the lines that were compared. In 38,000 matches in random files full of such characters about 3,200 were wrong before and none now. `delete` and `read` never use this retry and were not affected.
-- In use: `replace` has 0 lifetime commits through the Unicode case and 13 through the indentation case; whether one of those hit a wrong line is not recorded, and `insert` and `apply-patch` do not count it.
+- In use: `replace` has 0 lifetime commits through the Unicode case and 13 through the indentation case; whether one of those hit a wrong line is not recorded, and `insert` and `apply-patch` do not count it. Live-verified 2026-12-25 with both cases.
 - R2i asked for a limit on the size of such a match. It is not needed: a match is always as many whole lines as were sent. The earlier size guard is gone with the code that needed it.
 - Tests: `test/fuzzy-span.test.js`.
 - The Edit Stats and Fault Log dialogs are as wide as their contents (they stuck out on the right).

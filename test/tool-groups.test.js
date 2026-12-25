@@ -62,7 +62,7 @@ if (bad) process.exitCode = 1;
 //   kernelChecks checkpatch, namingcheck, check-function-docs, insert-function-doc   (default OFF)
 //   checkpoints  checkpoint, restore-checkpoint, list-checkpoints, diff-preview   (default OFF)
 //   fileAdmin    move-file, copy-file, create-folder, rename-folder, get-includes-and-defines  (default OFF)
-//   debugging    get-debug-log, reload-server                         (default OFF)
+//   debugging    get-debug-log, reload-server, view-panel             (default OFF)
 //   ghidra       default OFF
 // The registration gates each tool by its CATALOGUE group (server.registerTool), skips a tool that is already registered
 // (enable-group runs the registration again) and enable-group now re-runs it with the saved group settings.
@@ -88,7 +88,7 @@ const EXPECT = {
   kernelChecks: ['checkpatch', 'namingcheck', 'check-function-docs', 'insert-function-doc'],
   checkpoints: ['checkpoint', 'restore-checkpoint', 'list-checkpoints', 'diff-preview'],
   fileAdmin: ['move-file', 'copy-file', 'create-folder', 'rename-folder', 'get-includes-and-defines'],
-  debugging: ['get-debug-log', 'reload-server'],
+  debugging: ['get-debug-log', 'reload-server', 'view-panel'],
   advancedEdit: ['apply-patch', 'replace-all'], // 2026-12-25
   edit: ['replace', 'insert', 'delete', 'read', 'sed', 'get-structural-anchors'], // replace and read point at get-structural-anchors
   safety: ['undo', 'redo'],
@@ -98,8 +98,8 @@ for (const g of Object.keys(EXPECT)) {
     for (const n of EXPECT[g]) assert.strictEqual(grp(n), g, n + ' is in ' + grp(n));
   });
 }
-t('debugging holds get-debug-log and reload-server', () => {
-  assert.deepStrictEqual(TOOL_CATALOGUE.filter(x => x.group === 'debugging').map(x => x.name), ['reload-server', 'get-debug-log']);
+t('debugging holds get-debug-log, reload-server and view-panel', () => {
+  assert.deepStrictEqual(TOOL_CATALOGUE.filter(x => x.group === 'debugging').map(x => x.name), ['reload-server', 'view-panel', 'get-debug-log']);
 });
 t('every non-core catalogue group is toggleable', () => {
   const bad = [...new Set(TOOL_CATALOGUE.map(x => x.group))].filter(g => g !== 'core' && !TOGGLEABLE_GROUPS.includes(g));

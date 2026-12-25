@@ -14,7 +14,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 36,900 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 70 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 134 test files, 6,754 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 136 test files, 6,794 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -208,6 +208,8 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 `checkpatch` (kernel style audit of a whole file), `namingcheck` (verb-tier names, camelCase, macro case) and `check-function-docs` (missing or wrong-style kernel-doc comments). `insert-function-doc` inserts a kernel-doc skeleton above a function. All four are for Linux-kernel-style C only.
 
 ### Debugging (2, off by default) and highlight (1)
+
+`view-panel` (also in the `debugging` group) gives a client the text of a panel of this package: Edit Stats, Fault Log, the chat, Command Output, the open dialog or the last notifications. Nothing else can be read: not the settings, not editors, not typed text; keys are blanked. It also says when content is drawn past the edge of its box.
 
 `reload-server` is for work on this package itself: it loads changed `lib/*.js` files without a Pulsar restart. Pulsar shows which files changed and asks; nothing is loaded unless you press Reload within 45 seconds. The same is in **Packages → MCP Server → Reload Changed Server Code...**. Connected clients, running background commands, statistics and checkpoints are kept, and a call that is running finishes on the old code, so other clients need not pause. A preview or failed edit that waits for its short follow-up call is forgotten; send the full call again. Code that does not load is refused and the old code goes on working. The panels, the package file and `mcp-ignore.js` still need a restart.
 
