@@ -1,6 +1,13 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.27.0** (was 0.26.0). 0.27.0 adds every entry above `## Version 0.26.0`: the new `verify-file` and `normalize-line-endings` tools, a Cancel button and a list of LLM servers in the chat panel, smaller tool definitions with `apply-patch` and `replace-all` off by default, search options and results that match GNU grep, `run-command` timeouts that end the whole program, output that keeps special characters, a list of the files a command changed, stable session-note ids, and the fixes dated with them. 0.26.0 adds every entry from there down to, but not including, `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## Repeat a `grep-file` search by sending only what changes (R4k step 3, 2026-12-25)
+
+- A `grep-file` call without `query` or without `filePath` repeats the last one with the fields that are sent laid on top: `{ caseSensitive:false }`, `{ query:'other' }` in the same file, `{ filePath:'other' }` for the same search. `false` or `0` switches an option off. The file is read again. A call with both fields takes nothing from the last one.
+- The reply starts with `Repeated search: {...}`, the whole call as it ran. The last call is kept per connection, for 30 minutes since its last use; two chats on one connection share it. With nothing to repeat, the call is refused and says what is missing.
+- When only the case is wrong, the zero-match hint now gives the short repeat.
+- Counted as `repeats`, `repeatEmpty` and `repeatExpired`, also in the stats panel. Code: `lib/repeat-last.js`, `features.repeatLast` in `lib/tool-framework.js`. Tests: `test/repeat-search.test.js`.
+
 ## Correct one wrong field without resending the call (F1, F3, 2026-12-25)
 
 - When an `insert` anchor, a scope hint of `replace` or `replace-function-body`, or the `startContent` / `endContent` of a `replace` is not found, the reply now ends with the short retry, e.g. `insert({ filePath, afterString:'<corrected>' })`. The rest of the failed call, the new text included, is kept. Before, only `old_str` of `replace` could be corrected this way.
@@ -8,7 +15,7 @@
 - After a wrong scope hint, `replace` no longer accepts a bare `{ filePath, old_str }`, which kept the wrong hint and failed again.
 - `delete` is left out: one anchor alone is a complete delete there.
 - `replace` with a `startContent` or `endContent` that is only part of a line gives just the whole line to pass; the general diagnosis around it contradicted itself.
-- Counted in `retryMerges`, `retryMergeHits` and `retryMergeFails`. Code: `lib/retry-field.js`, `lib/tool-framework.js`. Tests: `test/retry-field.test.js`.
+- Counted in `retryMerges`, `retryMergeHits` and `retryMergeFails`. Code: `lib/retry-field.js`, `lib/tool-framework.js`. Tests: `test/retry-field.test.js`. Live-verified 2026-12-25.
 
 ## Smaller tool definitions, second pass (XW23, 2026-12-25)
 
