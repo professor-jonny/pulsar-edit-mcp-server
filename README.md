@@ -6,20 +6,27 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 > **Beta software**  --  tested but not production-hardened. Bug reports and suggestions are welcome.
 
-## Status (version 0.27.0)
+## Status (version 0.28.0)
 
 | | |
 |---|---|
-| Tools | 58 in the tool catalogue (34 on by default, 24 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
+| Tools | 59 in the tool catalogue (34 on by default, 25 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
-| Tool definitions | about 36,900 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 70 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 136 test files, 6,794 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tool definitions | about 37,200 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
+| Source | `lib/` has 75 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
+| Tests | 137 test files, 6,801 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
 Recent changes worth knowing about (details in the CHANGELOG):
 
+- **Fixed: an edit could change the wrong lines.** The automatic retry that ignores indentation or Unicode look-alikes (`replace`, `insert`, `apply-patch`) could land on other lines when the file had arrows, box-drawing lines or zero-width characters above the match, or an earlier line that began the same. Update if you use an older version.
+- **Fixed: `restore-checkpoint` could overwrite another file** when that was the active one. It now refuses.
+- After a failed edit only the wrong field has to be sent again, and a search can be repeated by sending only what changes.
+- `view-panel` (group `debugging`) gives a client the text of this package's own panels.
+- Every tool and every kind of failure is counted; the stats panel has a group Other tools. `list-checkpoints` is short.
+- `get-compiler-diagnostics` with `scope:'project'` stays in one project and stops after 40 seconds.
+- The chat panel says when a model cannot use tools, if its server tells.
 - `reload-server` (group `debugging`) loads changed server code without a Pulsar restart, after you agree in Pulsar.
 - `verify-file` checks one file in one call (structure, compiler, linter, kernel style) and shows what is new since the last git commit.
 - A `run-command` that reaches its `timeout` ends the whole program, not only the shell. Output keeps special characters, and a file that PowerShell damaged is reported.
@@ -192,7 +199,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 ### Safety (2) and checkpoints (4, off by default)
 
-`undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts; `reload-server` keeps them.
+`undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts; `reload-server` keeps them. Every `run-command` also takes one of each open file; `list-checkpoints` shows those as one entry per command, and with `name` the files of one. `restore-checkpoint` works on the active file and refuses a checkpoint of another file.
 
 ### Diagnostics (4)
 
@@ -200,7 +207,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 |---|---|
 | `verify-file` | Structure, compiler, linter and kernel style of one file in one reply, showing only what is new since the last git commit or a checkpoint. A check that could not run is named, never taken for clean |
 | `get-diagnostics` | Live linter diagnostics from linter-bundle, no save needed |
-| `get-compiler-diagnostics` | Syntax check of the saved C/C++ file with gcc, clang or cl |
+| `get-compiler-diagnostics` | Syntax check of the saved C/C++ file with gcc, clang or cl; `scope:'project'` checks the C/C++ files of one project for at most 40 seconds |
 | `check-struct` | Absolute brace, block-comment and `#if` balance of a file |
 
 ### Kernel checks (4, off by default)
@@ -259,7 +266,7 @@ These give the model memory across sessions. Suggested protocol (repeat it in yo
 
 Notes are NDJSON, one file per project folder, in `session/notes/`. `edit`, `delete` and `clear` need an explicit `project` and work by per-project index (shown as `[note N]`); deleting shifts later indexes down, so delete the highest index first. Keep one "current state" note updated in place rather than many parallel ones.
 
-The stats panel (**Packages → MCP Server → Show Edit Stats...**) shows the same counters, grouped as Edit, Search, Nav / file, RE / Ghidra, Kernel and Shell tools. Dry runs are counted separately and never as hits.
+The stats panel (**Packages → MCP Server → Show Edit Stats...**) shows the same counters, grouped as Edit, Search, Nav / file, RE / Ghidra, Kernel, Shell and Other tools. Dry runs are counted separately and never as hits.
 
 ## Chat panel
 
@@ -301,19 +308,20 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 
 | Area | Modules |
 |---|---|
-| Tool framework | `tool-framework.js` (buffer by `filePath`, `ctx.commit`, dry run, retry stash, failure counters), `tool-catalogue.js`, `schema.js`, `scope-arg.js`, `project-scope.js`, `regex-guard.js`, `repeat-last.js` |
+| Tool framework | `tool-framework.js` (buffer by `filePath`, `ctx.commit`, dry run, retry stash, failure counters), `tool-catalogue.js`, `schema.js`, `scope-arg.js`, `project-scope.js`, `regex-guard.js`, `repeat-last.js`, `retry-field.js`, `reload-guard.js` |
 | Matching | `match-engine.js`, `edit-match.js`, `fragment-match.js`, `identifier-boundary.js`, `mid-line-hint.js`, `recover.js`, `substring-lines.js` |
-| Failure diagnosis | `fail-diagnostics.js`, `comment-diagnosis.js`, `outside-scope-diagnosis.js`, `tool-hints.js`, `retry-context.js`, `retry-field.js`, `checkpoint-list.js` |
-| Edit planners | `replace-fragment.js`, `replace-range.js`, `replace-all-plan.js`, `multi-edit-plan.js`, `patch-rescue.js`, `patch-utils.js`, `write-plan.js`, `raf-commit.js` |
+| Failure diagnosis | `fail-diagnostics.js`, `comment-diagnosis.js`, `outside-scope-diagnosis.js`, `tool-hints.js`, `retry-context.js` |
+| Edit planners | `replace-fragment.js`, `replace-range.js`, `replace-all-plan.js`, `multi-edit-plan.js`, `patch-rescue.js`, `patch-utils.js`, `write-plan.js`, `raf-commit.js`, `line-endings.js`, `utf8-guard.js`, `string-utils.js` |
 | sed and grep | `sed-parse.js`, `sed-run.js`, `sed-tool.js`, `posix-regex.js`, `search-engine.js` |
 | Reading and maps | `read-page.js`, `read-response.js`, `repo-map.js`, `tree-sitter-symbols.js`, `buffer-helpers.js`, `mcp-ignore.js` |
 | After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
-| State | `edit-stats.js`, `session-notes-store.js`, `preflight-save.js` |
-| Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js` |
+| Commands and programs | `batch.js`, `execute.js`, `command-jobs.js`, `job-window.js`, `git-checkpoint.js`, `preflight-save.js`, `shell-edits.js`, `shell-encoding.js`, `test-outcome.js` |
+| State | `edit-stats.js`, `session-notes-store.js`, `checkpoint-list.js` |
+| Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js`, `listen-local.js`, `llm-servers.js`, `server-picker.js`, `model-tools.js`, `procedures.js`, `panel-text.js` |
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 127 files, 6,620 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 137 files, 6,801 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 
