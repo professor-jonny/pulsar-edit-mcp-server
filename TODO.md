@@ -1,6 +1,6 @@
 # pulsar-edit-mcp-server - TODO and Work Tracking
 
-Last updated: 2026-12-25 (finished items removed and recorded in CHANGELOG.md).
+Last updated: 2026-12-26 (finished items removed and recorded in CHANGELOG.md).
 
 This file tracks **open work only**. Finished work is recorded in [CHANGELOG.md](CHANGELOG.md).
 Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, U2.
@@ -8,11 +8,12 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 ## Current status
 
 - Version: 0.28.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 138 test files, 6813 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 139 test files, 6833 checks, 0 failing (re-run 2026-12-26). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
-- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3), the LLM server list (U4) and the note for models without tools (U2).
+- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3) and the LLM server list (U4). The note and mark for models without tools (U2) were seen working on 2026-12-26.
+- [ ] **U5** (LOW, found 2026-12-26) Chat panel: the model list stays open after a model is picked and covers the Send button, until the box loses focus. In `lib/chat-panel.js` the click handler hides the list and then calls `renderModelList(id)`, which shows it again: swap the two lines. Optional: let a search for "no tools" find those models. Needs a restart.
 
 ## Working on this project
 

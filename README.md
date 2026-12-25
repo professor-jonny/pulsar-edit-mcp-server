@@ -13,8 +13,8 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Tools | 59 in the tool catalogue (34 on by default, 25 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 37,200 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 76 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
-| Tests | 138 test files, 6,813 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Source | `lib/` has 77 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
+| Tests | 139 test files, 6,833 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -136,7 +136,7 @@ Disabling a group in **Settings → Tool Groups** takes effect when the client r
 | Tool | Description |
 |---|---|
 | `get-file-summary` | Structure of a file: functions, includes, defines, TODOs |
-| `save-all` | Save all modified editor tabs |
+| `save-all` | Save all modified editor tabs. A tab whose file is newer on disk, or gone, is not saved but listed in `notSaved` |
 | `list-tools` | Every tool with its group and enabled state |
 | `get-edit-stats` | Per-tool hits, failure reasons, hint usage. Compact by default (current session only, zero counters left out); `scope:'lifetime'` or `'both'`, `tool:'name'`, `full:true`, `reset:true`. `_faultTable` counts why edits failed, per reason and edit tool; `run_command.outcomes` counts files changed through the shell |
 | `session-notes` | Persistent notes, one file per project; `append` and `replace-text` change part of one note, `read` with `index` returns one, a note's stable `id` works instead of `index`, and `export` copies a project's notes to TEMP (see [Session notes](#session-notes-and-edit-stats)) |
@@ -199,7 +199,7 @@ Also always available: `get-repo-map` (see Search), `get-project-paths`, `add-pr
 
 ### Safety (2) and checkpoints (4, off by default)
 
-`undo` and `redo` are on by default. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts; `reload-server` keeps them. Every `run-command` also takes one of each open file; `list-checkpoints` shows those as one entry per command, and with `name` the files of one. `restore-checkpoint` works on the active file and refuses a checkpoint of another file.
+`undo` and `redo` are on by default. They and `restore-checkpoint` save the file, and say `NOT SAVED` when they could not. `checkpoint`, `restore-checkpoint`, `list-checkpoints` and `diff-preview` are in the `checkpoints` group; checkpoints are in memory and are cleared when the server restarts; `reload-server` keeps them. Every `run-command` also takes one of each open file; `list-checkpoints` shows those as one entry per command, and with `name` the files of one. `restore-checkpoint` works on the active file and refuses a checkpoint of another file.
 
 ### Diagnostics (4)
 
@@ -287,7 +287,7 @@ When the working folder is in a git repository, the files (ignored ones excepted
 
 The server accepts connections from this computer only (`127.0.0.1` and `::1`).
 
-- **Before the command:** every open editor is checkpointed, and modified buffers in the project that holds `cwd` are saved so the shell sees current content. Modified buffers elsewhere stay unsaved and are listed as `leftUnsaved`. A buffer that cannot be saved does not stop the command; it is listed in `notSavedBeforeRun`.
+- **Before the command:** every open editor is checkpointed, and modified buffers in the project that holds `cwd` are saved so the shell sees current content. Modified buffers elsewhere stay unsaved and are listed as `leftUnsaved`. A buffer that cannot be saved does not stop the command; it is listed in `notSavedBeforeRun`. The same for a tab whose file is newer on disk, or gone: it is never saved over the file. After the command, open tabs of files that it changed are refreshed (`reloadedAfterRun`); a tab that was typed in meanwhile is left alone (`notReloaded`).
 - **Output** goes live to the Command Output panel (a dockable pane), not the chat. You can type into the running process's stdin there, or close stdin, for commands that wait for input. `showOutput:false` keeps a noisy command out of the panel; do not use that for anything that might prompt.
 - **Destructive commands** (`rm`, `rmdir`, `del`, `rd`, `Remove-Item`, `format`, `git clean`, `git reset --hard` and similar) pause until you click **Run** in the panel; `confirm:true` does not skip it, and no answer within 45 seconds means the command is not run, and the reply names the word that needed approval.
 - **Open the panel** with **Packages → MCP Server → Show Command Output Panel** or `pulsar-edit-mcp-server:show-command-terminal-panel`.
@@ -315,13 +315,13 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 | sed and grep | `sed-parse.js`, `sed-run.js`, `sed-tool.js`, `posix-regex.js`, `search-engine.js` |
 | Reading and maps | `read-page.js`, `read-response.js`, `repo-map.js`, `tree-sitter-symbols.js`, `buffer-helpers.js`, `mcp-ignore.js` |
 | After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
-| Commands and programs | `batch.js`, `execute.js`, `command-jobs.js`, `job-window.js`, `git-checkpoint.js`, `preflight-save.js`, `shell-edits.js`, `shell-encoding.js`, `detached-hint.js`, `test-outcome.js` |
+| Commands and programs | `batch.js`, `execute.js`, `command-jobs.js`, `job-window.js`, `git-checkpoint.js`, `preflight-save.js`, `tab-sync.js`, `shell-edits.js`, `shell-encoding.js`, `detached-hint.js`, `test-outcome.js` |
 | State | `edit-stats.js`, `session-notes-store.js`, `checkpoint-list.js` |
 | Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js`, `listen-local.js`, `llm-servers.js`, `server-picker.js`, `model-tools.js`, `procedures.js`, `panel-text.js` |
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 138 files, 6,813 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 139 files, 6,833 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

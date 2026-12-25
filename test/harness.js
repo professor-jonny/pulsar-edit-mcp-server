@@ -22,7 +22,9 @@ class MockBuffer {
   constructor(filePath, text) {
     this._path = filePath;
     this._text = text;
-    this._saved = text;
+    this._saved = text; // the base text: what was last loaded or saved
+    this._hadFile = fs.existsSync(filePath);
+    this.buffer = { baseTextMatchesFile: async (p) => fs.existsSync(p) && fs.readFileSync(p, 'utf8') === this._saved };
     this._undo = [];
     this._redo = [];
     this._listeners = new Set();
@@ -39,10 +41,17 @@ class MockBuffer {
   getLanguageMode() { return {}; } // no tree-sitter tree: symbols come from the regex finder
   isModified() { return this._text !== this._saved; }
   isDestroyed() { return false; }
+  isDeleted() { return this._hadFile && !fs.existsSync(this._path); }
+  async reload() { // as TextBuffer: undo is kept and the buffer is not modified after it
+    const text = fs.readFileSync(this._path, 'utf8');
+    this._saved = text;
+    this._change(text);
+  }
   save() {
     fs.mkdirSync(path.dirname(this._path), { recursive: true });
     fs.writeFileSync(this._path, this._text, 'utf8');
     this._saved = this._text;
+    this._hadFile = true;
     return Promise.resolve();
   }
 

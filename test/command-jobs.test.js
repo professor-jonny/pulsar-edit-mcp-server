@@ -120,7 +120,7 @@ async function main() {
     const ed = (p, modified) => { const calls = []; return { calls, getPath: () => p, isModified: () => modified, getBuffer: () => ({ setTextViaDiff: (t) => calls.push(t) }) }; };
     const changed = ed('a', false), same = ed('b', false), dirty = ed('c', true);
     const io = { statSync: (p) => ({ mtimeMs: p === 'b' ? 1 : 2 }), readFileSync: (p) => 'new-' + p };
-    const got = reloadChanged([changed, same, dirty], { a: 1, b: 1, c: 1 }, io);
+    const got = await reloadChanged([changed, same, dirty], { a: 1, b: 1, c: 1 }, io);
     check('9a a changed, unmodified file is reloaded', J(got) === J(['a']) && J(changed.calls) === J(['new-a']), J(got));
     check('9b an unchanged file is left alone', same.calls.length === 0);
     check('9c a buffer with unsaved edits is never overwritten', dirty.calls.length === 0);
