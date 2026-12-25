@@ -59,7 +59,7 @@ if (bad) process.exitCode = 1;
 // 2026-11-19 (XW23): finer tool groups, some off by default, so the served tool list is smaller.
 //   core         always on (now also get-edit-stats, get-failure-log, session-notes: the feedback tools)
 //   diagnostics  get-diagnostics, get-compiler-diagnostics, check-struct
-//   kernelChecks checkpatch, namingcheck, check-function-docs        (default OFF)
+//   kernelChecks checkpatch, namingcheck, check-function-docs, insert-function-doc   (default OFF)
 //   checkpoints  checkpoint, restore-checkpoint, list-checkpoints, diff-preview   (default OFF)
 //   fileAdmin    move-file, copy-file, create-folder, rename-folder, get-includes-and-defines  (default OFF)
 //   debugging    get-debug-log, reload-server                         (default OFF)
@@ -85,7 +85,7 @@ const grp = (n) => (TOOL_CATALOGUE.find(x => x.name === n) || {}).group;
 const EXPECT = {
   core: ['get-edit-stats', 'get-failure-log', 'session-notes'],
   diagnostics: ['get-diagnostics', 'get-compiler-diagnostics', 'check-struct', 'verify-file'],
-  kernelChecks: ['checkpatch', 'namingcheck', 'check-function-docs'],
+  kernelChecks: ['checkpatch', 'namingcheck', 'check-function-docs', 'insert-function-doc'],
   checkpoints: ['checkpoint', 'restore-checkpoint', 'list-checkpoints', 'diff-preview'],
   fileAdmin: ['move-file', 'copy-file', 'create-folder', 'rename-folder', 'get-includes-and-defines'],
   debugging: ['get-debug-log', 'reload-server'],

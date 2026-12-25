@@ -8,7 +8,7 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 ## Current status
 
 - Version: 0.27.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 126 test files, 6614 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 127 test files, 6620 checks, 0 failing (re-run 2026-12-25). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
@@ -209,8 +209,7 @@ Source: a long session on the XboxWirelessAdapter project (C sources on Windows,
 
 ### Token cost of the tool definitions
 
-- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 38,714 (42), 39,704 (43) with `verify-file` and the range mode of `replace`, see CHANGELOG.md; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
-  - Move `insert-function-doc` to `kernelChecks` (it is for kernel C only).
+- [ ] **XW23** (LOW, remainder) Keep the tool definitions small. Done: 50,021 characters (44 default tools) to 36,850 (42), see CHANGELOG.md. About 5,000 of that is fixed wrapping (`$schema`, titles) that the model does not see; measure with `node test/live/tool-sizes.js`, the limit is in `test/tool-sizes.test.js`. Left, none decided:
   - Make the `group:` labels in `lib/mcp-registration.js` (`fileOps`, `kernelC`) match the catalogue. No token cost: the gate uses the catalogue group.
   - `get-compiler-diagnostics` `scope:'project'` and `get-includes-and-defines` read every open project and walk without a deadline.
 

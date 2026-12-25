@@ -4,7 +4,7 @@
 // Run from the package root:   node test/tool-sizes.test.js
 const { servedTools } = require('./live/tool-sizes');
 
-const MAX_TOTAL = 40000;      // characters, the tools that are on by default
+const MAX_TOTAL = 38500;      // characters, the tools that are on by default (40000 until 2026-12-25)
 const MAX_DESCRIPTION = 1500; // characters, any tool
 
 let pass = 0, fail = 0;
