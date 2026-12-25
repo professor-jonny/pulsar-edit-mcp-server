@@ -102,7 +102,7 @@ function ed(filePath, opts) {
   check('6f savedBeforeRun no longer lists every modified path (the old modifiedPaths variable is gone)', !/modifiedPaths/.test(rc));
   check('6g the pre-flight summary gets the warning lines', /notSavedWarningLines\(/.test(rc));
   check('6h a buffer that could not be saved is not reloaded after the command', /notSaved/.test(rc.slice(rc.indexOf('POST-EXECUTION'))) , 'no notSaved check in the post-execution part');
-  check('6i the checkpoint step and the mtime snapshot are still there', /checkpoints\.set\(/.test(rc) && /mtimeBefore\[/.test(rc));
+  check('6i the checkpoint step and the mtime snapshot are still there', /addAutomatic\(checkpoints,/.test(rc) && /mtimeBefore\[/.test(rc));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

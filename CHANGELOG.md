@@ -1,6 +1,13 @@
 # pulsar-edit-mcp-server — Work Tracking
 
 > Package version: **0.27.0** (was 0.26.0). 0.27.0 adds every entry above `## Version 0.26.0`: the new `verify-file` and `normalize-line-endings` tools, a Cancel button and a list of LLM servers in the chat panel, smaller tool definitions with `apply-patch` and `replace-all` off by default, search options and results that match GNU grep, `run-command` timeouts that end the whole program, output that keeps special characters, a list of the files a command changed, stable session-note ids, and the fixes dated with them. 0.26.0 adds every entry from there down to, but not including, `## README and LLM-FAILURE-MODES brought up to date (2026-11-19)`: the new `execute`, `batch` and `command-status` tools, `run-command` background mode, console window and git checkpoints, occurrence retry, live test procedures and the in-process test harness, named procedures in the chat panel, real parser symbols, refusal of files that are not UTF-8, the server listening on this computer only, and the fixes dated with them. 0.25.0 adds the entries dated 2026-11-18 and 2026-11-19 at the top of this file: write-file, finer tool groups, the scope object, search-symbol and replace-block removed, the lint cap and count, `replace` edits[], the apply-patch rework and the line-ending fixes. Earlier: `package.json` was still at 0.17.0 while this file had reached v0.21.1; it reached 0.22.0, then 0.23.0, then 0.24.0. 0.24.0 adds every entry above `## Engine failure diagnosis (S4)`: S4a to S4e, the fault-log, stats and structural-anchor work, B32 and B84, `replace` part-line mode, the shared span pathway Stages 1 to 5, the engine's no-guess failure messages, the test reorganisation and the 2026-10-14 entries. 0.23.0 added the two next-newest entries, `## Engine failure diagnosis (S4)` and `## Engine safety (S3)`. 0.22.0 covers every entry from `## Engine occurrence safety (S2b/S2c/S2d)` down to the `## v0.21.1` heading — the `delete`/`read` consolidations, `resendlessCommit`, `retryOnFail`, the engine hint-gap closure and S1 occurrence safety.
+## Checkpoints: a short list, less memory, and never into another file (XW26, 2026-12-25)
+
+- `list-checkpoints` returned 65,000 characters after 6 commands, because `run-command` takes a checkpoint of every open file each time. It now lists the named checkpoints in full and one entry per command, the newest 10. `list-checkpoints({ name:'_run-command-...' })` lists the files of that command.
+- Each command stored a new copy of every open file until Pulsar was closed. A file that did not change now shares one copy. All checkpoints are still kept.
+- `restore-checkpoint` put the text into the active file, also when the checkpoint was of another file. That is now refused, with the file to open.
+- Code: `lib/checkpoint-list.js`. Tests: `test/checkpoint-list.test.js`. Live-verified 2026-12-25, loaded with the Reload prompt that PJ pressed: its first real use; statistics and checkpoints were kept.
+
 ## Dropped: ignoring case as an automatic retry of `replace` (G9, 2026-12-25)
 
 - Decided by PJ. Of 861 logged misses of the edit tools since June, 3 differ from the file only in case: the word `PLACEHOLDER`, which then matches 2 to 9 other places. It would have helped no real edit, and in C a name in another case can be another thing.
@@ -9,7 +16,7 @@
 
 - 17 tools never appeared in the statistics, among them `move-file`, `copy-file`, `checkpoint`, `restore-checkpoint` and `session-notes`. They are now counted where every call passes, as a hit or a refusal, and have their own group in `get-edit-stats` and in the panel (Other tools). `execute` is now in the panel too.
 - `get_linter_messages` is now `get_diagnostics`, the name of its tool. In `replace-function-body` the key `ambiguousHint` is gone: a hint that is not found counts as `anchorNotFound`, an ambiguous one as `ambiguous`. Saved totals move to the new names when they are loaded.
-- `test/stats-all-tools.test.js` fails when a new tool is missing from the counters, the report or the panel.
+- `test/stats-all-tools.test.js` fails when a new tool is missing from the counters, the report or the panel. Live-verified 2026-12-25 (report, saved totals and panel).
 - `delete`: a branch for an ambiguous `endContent` that could not be reached is removed.
 
 ## Failures that were not counted (S6, 2026-12-25)
@@ -26,7 +33,7 @@
 - The reply starts with `Repeated search: {...}`, the whole call as it ran. The last call is kept per connection, for 30 minutes since its last use; two chats on one connection share it. With nothing to repeat, the call is refused and says what is missing.
 - When only the case is wrong, the zero-match hint now gives the short repeat.
 - Counted as `repeats`, `repeatEmpty` and `repeatExpired`, also in the stats panel. Code: `lib/repeat-last.js`, `features.repeatLast` in `lib/tool-framework.js`. Tests: `test/repeat-search.test.js`. `grep-file` live-verified 2026-12-25, also from a client that still had the old tool definition.
-- Then the same for `grep-project` and `search-functions`: a call without `query` repeats the last one, e.g. `{ glob:'**/*.c' }`. With `query` it is a full call.
+- Then the same for `grep-project` and `search-functions`: a call without `query` repeats the last one, e.g. `{ glob:'**/*.c' }`. With `query` it is a full call. Live-verified 2026-12-25.
 
 ## Correct one wrong field without resending the call (F1, F3, 2026-12-25)
 
