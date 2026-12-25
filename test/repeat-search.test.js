@@ -80,6 +80,37 @@ const ECHO = /^Repeated search: (\{.*\})$/m;
     ok('18 the counters are in the report', /repeats/.test(shown) && /repeatEmpty/.test(shown) && /repeatExpired/.test(shown), shown);
     const panel = require('fs').readFileSync(path.join(__dirname, '../lib/pulsar-edit-mcp-server.js'), 'utf8');
     ok('19 and in the panel', /t\.repeats/.test(panel));
+
+    // --- grep-project
+    const project = async (args) => textOf(await h.callTool('grep-project', args));
+    const p = stats.editStats.grep_project;
+    const files = (x) => [...new Set([...x.matchAll(/([ab])\.txt/g)].map((m) => m[1]))].sort().join('');
+    t = await project({ glob: '**/a.txt' });
+    ok('20 grep-project: nothing to repeat', /\u274C/.test(t) && /query/.test(t) && !/filePath/.test(t) && p.repeatEmpty === 1, t);
+    t = await project({ query: 'ONE', project: 'all' });
+    ok('21 the case hint gives the short repeat', t.includes('grep-project({ caseSensitive:false })'), t);
+    t = await project({ caseSensitive: false });
+    ok('22 and it works', files(t.split('\n').slice(1).join('\n')) === 'b' && echo(t).query === 'ONE' && echo(t).project === 'all' && p.repeats === 1, t);
+    t = await project({ query: 'a', project: 'all', glob: '**/a.txt' });
+    t = await project({ glob: '**/b.txt' });
+    ok('23 the same search in other files', files(t.split('\n').slice(1).join('\n')) === 'b' && echo(t).query === 'a', t);
+    t = await project({ query: 'zzz' });
+    ok('24 a call with a query is a full call', !ECHO.test(t), t);
+    ok('25 a timeout and a clash of options have a counter', p.fails.timedOut === 0 && p.fails.conflictingOptions === 0, JSON.stringify(p.fails));
+    await project({ query: 'a', filesWithMatches: true, filesWithoutMatch: true });
+    ok('26 which counts', p.fails.conflictingOptions === 1, JSON.stringify(p.fails));
+
+    // --- search-functions (its counters have another name than the tool)
+    const c = h.openEditor(path.join(h.root, 'c.c'), 'int Crypto_init(void)\n{\n\treturn 0;\n}\n\nint net_up(void)\n{\n\treturn 1;\n}\n');
+    const fns = async (args) => textOf(await h.callTool('search-functions', args, c));
+    const f = stats.editStats.ghidra_search_functions;
+    t = await fns({});
+    ok('27 search-functions: nothing to repeat', /\u274C/.test(t) && f.repeatEmpty === 1, t);
+    t = await fns({ query: 'crypto' });
+    ok('28 the case hint gives the short repeat', t.includes('search-functions({ caseSensitive:false })'), t);
+    t = await fns({ caseSensitive: false });
+    ok('29 and it works, and is counted', /Crypto_init/.test(t) && echo(t).query === 'crypto' && f.repeats === 1, t);
+    ok('30 each tool has its own last search', echo(await grep({})).query === 'alpha1');
   } finally {
     Date.now = realNow;
     h.close();

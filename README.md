@@ -14,7 +14,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 36,900 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 70 modules; `lib/mcp-registration.js` is about 6,000 lines and holds the handlers |
-| Tests | 129 test files, 6,667 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 131 test files, 6,709 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -46,7 +46,7 @@ Most MCP servers expose editor actions and stop there. This one treats LLM edit 
 - **Content-anchored editing.** `inFunction`, `afterString`/`beforeString`, `afterFunction`/`beforeFunction`, `afterSymbol`/`beforeSymbol`, `betweenHint`, `banner`, `ifdefBlock` and `occurrence:N` find the place by content, so edits do not drift when lines move. `afterLine`/`beforeLine` are search windows, not positions: the text must still match inside them.
 - **It refuses instead of guessing.** An ambiguous match, a hit glued to a longer identifier, a match only found outside the narrowed scope, a trailing-comment mismatch and a regex given to an edit tool are all refused with nothing written, and the response says why.
 - **Failures name their cause.** A miss reports whitespace or Unicode differences line by line, how many lines matched before it diverged, a similarity score, the closest area, and where the text exists if it is elsewhere. A mid-line `old_str` given to a whole-line edit is named as that, with the two ways to fix it.
-- **Cheap corrections.** After a failed `replace`, `insert` or `replace-function-body` the reply names the field that was wrong; resend just `{ filePath, <that field> }` and the server merges it into the failed call, so the new text is not sent twice. To repeat a `grep-file` search, send only what changes, e.g. `{ caseSensitive:false }` or `{ filePath }`. After an `insert` preview, send `{ filePath, commitLastPreview:true }`.
+- **Cheap corrections.** After a failed `replace`, `insert` or `replace-function-body` the reply names the field that was wrong; resend just `{ filePath, <that field> }` and the server merges it into the failed call, so the new text is not sent twice. To repeat a `grep-file`, `grep-project` or `search-functions` search, leave out `query` and send only what changes, e.g. `{ caseSensitive:false }`. After an `insert` preview, send `{ filePath, commitLastPreview:true }`.
 - **Rescue where it is safe.** One automatic retry for indentation and Unicode differences inside the narrowed scope; two candidates mean refusal. `fuzzyWhitespace` and `fuzzyContent` can also be asked for explicitly.
 - **Every edit is checked afterwards.** A structure check (braces, block comments, `#if`/`#endif`) reports damage introduced by this edit only; `.c`/`.h` edits get a kernel style check; linter diagnostics are appended for the lines touched. The commit step re-verifies the exact text in the live buffer before writing, and edits are saved.
 - **The model can read its own failure data.** `get-edit-stats` (per tool and per reason) and `get-failure-log` (structured fault records) let the agent change strategy mid-session.

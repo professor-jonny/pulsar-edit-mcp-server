@@ -282,8 +282,8 @@ if (m4) {
 
   // 5. failure handling untouched
   ok('5 buildFailResponse({ used twice (occurrenceOutOfRange, and I3: two functions of that name)', count(m4, /buildFailResponse\(\{/g) === 2);
-  ok('5 logMatchFailure({ still used 4 times', count(m4, /logMatchFailure\(\{/g) === 4, String(count(m4, /logMatchFailure\(\{/g)));
-  ['startAmbiguous', 'startNotFound', 'endAmbiguous', 'endNotFound'].forEach((r) => ok('5 logMatchFailure reason ' + r, m4.includes("reason: '" + r + "'")));
+  ok('5 logMatchFailure({ used 4 times, once per kind of failure', count(m4, /logMatchFailure\(\{/g) === 4, String(count(m4, /logMatchFailure\(\{/g)));
+  ['startAmbiguous', 'startNotFound', 'occurrenceOutOfRange', 'endNotFound'].forEach((r) => ok('5 logMatchFailure reason ' + r, m4.includes("reason: '" + r + "'")));
   ok('5 diagnoseFailure( still used for both anchors', count(m4, /diagnoseFailure\(\{/g) === 2);
   ok('5 midLineHint( still used for both anchors', count(m4, /midLineHint\(\{/g) === 2);
   ok('5 failure stats keys kept', m4.includes("'fails.anchorAmbiguous'") && m4.includes("'fails.startNotFound'") && m4.includes("'fails.endNotFound'") && m4.includes("'fails.anchorNotFound'"));

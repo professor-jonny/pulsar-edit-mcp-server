@@ -54,7 +54,7 @@ const lines = reg.split('\n');
 check('4a mcp-registration requires regex-guard', /require\('\.\/regex-guard'\)/.test(reg));
 const wrapAt = reg.indexOf('server.registerTool = (name, meta, handler) =>');
 const guardAt = reg.indexOf('regexRefusal(name, args)', wrapAt);
-const handlerAt = reg.indexOf('return await handler(args, extra);', wrapAt);
+const handlerAt = reg.indexOf('await handler(args, extra);', wrapAt);
 check('4b the registerTool wrapper calls regexRefusal BEFORE the handler runs',
   wrapAt > 0 && guardAt > wrapAt && handlerAt > guardAt, `wrap=${wrapAt} guard=${guardAt} handler=${handlerAt}`);
 check('4c schema.js exports REGEX_REMOVED_PARAM and ANCHOR_SCHEMA uses it for regex',

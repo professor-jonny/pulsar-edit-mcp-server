@@ -107,7 +107,7 @@ if (typeof es._pruneRemovedTools === 'function') {
   ok('3 pruning leaves the other tools and sessionCount alone', disk.insert && disk.insert.hits === 5 && disk.sessionCount === 4);
   ok('3 pruning tolerates null / non-objects', (() => { try { es._pruneRemovedTools(null); es._pruneRemovedTools('x'); return true; } catch { return false; } })());
 }
-ok('3 initStats prunes before merging', /_pruneRemovedTools\(disk\);\s*\n\s*_migrateRenamedHintKeys\(disk\);|_migrateRenamedHintKeys\(disk\);\s*\n\s*_pruneRemovedTools\(disk\);/.test(stats) && stats.indexOf('_pruneRemovedTools(disk)') < stats.indexOf('mergeInto(lifetimeStats, disk)'));
+ok('3 initStats prunes before merging', /_pruneRemovedTools\(disk\);\s*\n\s*migrateRenamedKeys\(disk\);|migrateRenamedKeys\(disk\);\s*\n\s*_pruneRemovedTools\(disk\);/.test(stats) && stats.indexOf('_pruneRemovedTools(disk)') < stats.indexOf('mergeInto(lifetimeStats, disk)'));
 
 // 4 no mention left in lib ----------------------------------------------------------------------------------------------
 const libFiles = fs.readdirSync(path.join(root, 'lib')).filter(f => f.endsWith('.js'));
