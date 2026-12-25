@@ -105,9 +105,10 @@ const find = (el, id) => (el.id === id ? el : el.children.map((c) => find(c, id)
 
     // ---- the requests go to the chosen server
     const seen = [];
+    let modelList = [{ id: 'a' }];
     const srv = http.createServer((req, res) => {
       seen.push(req.url + ' ' + (req.headers.authorization || 'no key'));
-      if (/models/.test(req.url)) return res.end('{"data":[{"id":"a"}]}');
+      if (/models/.test(req.url)) return res.end(JSON.stringify({ data: modelList }));
       res.end('data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n');
     });
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -142,6 +143,17 @@ const find = (el, id) => (el.id === id ? el : el.children.map((c) => find(c, id)
     ok('25 Cancel takes the place of Send while it runs', q('#send-button').style.display === 'none' && q('#cancel-button').style.display === '');
     await until(() => !p._busy);
     ok('26 the message went to that server, and Send is back', seen.join() === '/v1/chat/completions no key' && q('#send-button').style.display === '' && q('#cancel-button').style.display === 'none', seen.join());
+    ok('28 nothing is said about tools when the server does not say', q('#model-tools-note').style.display === 'none');
+    modelList = [{ id: 'a', supported_parameters: ['temperature'] }, { id: 'b', supported_parameters: ['tools'] }];
+    q('#server-select').fire('change');
+    await until(() => q('#model-tools-note').style.display === '');
+    ok('29 a model that cannot use tools gets a note', q('#model-tools-note').style.display === '' && /cannot use tools/.test(q('#model-tools-note').textContent));
+    q('#model-combo-input').value = '';
+    q('#model-combo-input').fire('input');
+    const items = q('#model-combo-list').children.map((c) => c.textContent);
+    ok('30 and a mark in the list', items.length === 2 && /^a +\(no tools\)$/.test(items[0]) && items[1] === 'b', items.join('|'));
+    q('#model-combo-list').children[1].fire('mousedown', { preventDefault() {} });
+    ok('31 choosing another model takes the note away', q('#model-tools-note').style.display === 'none' && q('#model-combo-input').value === 'b');
     q('#server-select').value = 'Settings';
     q('#server-select').fire('change');
     ok('27 back on the settings server', q('#model-combo-input').value === 'No API key set' && p._serverPicker.current().name === 'Settings');
