@@ -96,6 +96,24 @@ const json = (r) => { try { return JSON.parse(textOf(r)); } catch (e) { return {
     await h.callTool('save-all', {});
     ok('18 a new file that was never on disk is saved', fs.existsSync(file('new.txt')) && disk('new.txt') === 'never saved');
 
+    // the STALE warning is for text that is not what is on disk
+    const s = h.openEditor(file('s.txt'), 'old');
+    await h.callTool('read', { filePath: file('s.txt') }, s);
+    const later = (n) => { const d = new Date(Date.now() + n * 5000); fs.utimesSync(file('s.txt'), d, d); };
+    fs.writeFileSync(file('s.txt'), 'new'); later(1);
+    t = textOf(await h.callTool('read', { filePath: file('s.txt') }, s));
+    ok('20 a tab that is behind its file gives it', /STALE/.test(t), t);
+    fs.writeFileSync(file('s.txt'), 'newest'); later(2);
+    await s.getBuffer().reload(); // Pulsar refreshes a tab itself
+    t = textOf(await h.callTool('read', { filePath: file('s.txt') }, s));
+    ok('21 a tab that is up to date does not', /newest/.test(t) && !/STALE/.test(t), t);
+    fs.writeFileSync(file('closed.txt'), 'one');
+    await h.callTool('grep-file', { filePath: file('closed.txt'), query: 'o' });
+    fs.writeFileSync(file('closed.txt'), 'two');
+    { const d = new Date(Date.now() + 5000); fs.utimesSync(file('closed.txt'), d, d); }
+    t = textOf(await h.callTool('grep-file', { filePath: file('closed.txt'), query: 'two' }));
+    ok('22 nor a closed file, which is read from disk', /two/.test(t) && !/STALE/.test(t), t);
+
     // typed while the command ran
     const g = h.openEditor(file('g.txt'), 'before');
     const running = run(`node -e "setTimeout(()=>require('fs').writeFileSync('g.txt','by command'),1500)"`);

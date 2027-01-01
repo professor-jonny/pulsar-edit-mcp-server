@@ -13,8 +13,8 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Tools | 59 in the tool catalogue (34 on by default, 25 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 37,200 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2026-12-25 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 77 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
-| Tests | 139 test files, 6,833 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Source | `lib/` has 78 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
+| Tests | 140 test files, 6,849 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -248,7 +248,7 @@ Tools for Ghidra-exported C: `list-functions`, `search-functions`, `get-function
 
 The warning lines are silent when clean.
 
-**Lint and style.** Linter feedback is always on (the old `lint` parameter is accepted and ignored). It covers the rows the edit touched, plus or minus a few lines; `apply-patch`, `replace-all` and `sed` use the whole file but report only what the edit changed. For `.c`/`.h` files the kernel style checker runs on the added or changed lines only; `checkpatch` audits a whole file on demand. The inline and on-demand counters are separate in `get-edit-stats`.
+**Lint and style.** Linter feedback is always on (the old `lint` parameter is accepted and ignored). It covers the rows the edit touched, plus or minus a few lines; `apply-patch`, `replace-all` and `sed` use the whole file but report only what the edit changed. For `.c`/`.h` files the kernel style checker runs on the added or changed lines only; `checkpatch` audits a whole file on demand. In a folder whose C files are clearly indented with spaces the check after an edit is skipped, because that is not kernel style. The inline and on-demand counters are separate in `get-edit-stats`.
 
 **Unicode.** `fuzzyContent:true` compares after normalising smart quotes, dashes, non-breaking and zero-width spaces, and commits against the original text. `fuzzyWhitespace:true` ignores indentation when matching; `replace` also reindents the new text to the buffer's own whitespace.
 
@@ -314,14 +314,14 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 | Edit planners | `replace-fragment.js`, `replace-range.js`, `replace-all-plan.js`, `multi-edit-plan.js`, `patch-rescue.js`, `patch-utils.js`, `write-plan.js`, `raf-commit.js`, `line-endings.js`, `utf8-guard.js`, `string-utils.js` |
 | sed and grep | `sed-parse.js`, `sed-run.js`, `sed-tool.js`, `posix-regex.js`, `search-engine.js` |
 | Reading and maps | `read-page.js`, `read-response.js`, `repo-map.js`, `tree-sitter-symbols.js`, `buffer-helpers.js`, `mcp-ignore.js` |
-| After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
+| After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `style-profile.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
 | Commands and programs | `batch.js`, `execute.js`, `command-jobs.js`, `job-window.js`, `git-checkpoint.js`, `preflight-save.js`, `tab-sync.js`, `shell-edits.js`, `shell-encoding.js`, `detached-hint.js`, `test-outcome.js` |
 | State | `edit-stats.js`, `session-notes-store.js`, `checkpoint-list.js` |
 | Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js`, `listen-local.js`, `llm-servers.js`, `server-picker.js`, `model-tools.js`, `procedures.js`, `panel-text.js` |
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 139 files, 6,833 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 140 files, 6,849 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

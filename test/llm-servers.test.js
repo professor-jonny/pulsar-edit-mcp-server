@@ -154,6 +154,12 @@ const find = (el, id) => (el.id === id ? el : el.children.map((c) => find(c, id)
     ok('30 and a mark in the list', items.length === 2 && /^a +\(no tools\)$/.test(items[0]) && items[1] === 'b', items.join('|'));
     q('#model-combo-list').children[1].fire('mousedown', { preventDefault() {} });
     ok('31 choosing another model takes the note away', q('#model-tools-note').style.display === 'none' && q('#model-combo-input').value === 'b');
+    ok('32 the list closes when a model is chosen (it covered Send)', q('#model-combo-list').style.display === 'none', q('#model-combo-list').style.display);
+    q('#model-combo-input').fire('click');
+    ok('33 a click in the box opens it again', q('#model-combo-list').style.display === 'block');
+    q('#model-combo-input').value = 'no tools';
+    q('#model-combo-input').fire('input');
+    ok('34 a search for no tools finds those models', q('#model-combo-list').children.map((c) => c.textContent).join('|') === items[0], q('#model-combo-list').children.length);
     q('#server-select').value = 'Settings';
     q('#server-select').fire('change');
     ok('27 back on the settings server', q('#model-combo-input').value === 'No API key set' && p._serverPicker.current().name === 'Settings');
