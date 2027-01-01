@@ -102,7 +102,7 @@ const json = (r) => { try { return JSON.parse(textOf(r)); } catch (e) { return {
     const later = (n) => { const d = new Date(Date.now() + n * 5000); fs.utimesSync(file('s.txt'), d, d); };
     fs.writeFileSync(file('s.txt'), 'new'); later(1);
     t = textOf(await h.callTool('read', { filePath: file('s.txt') }, s));
-    ok('20 a tab that is behind its file gives it', /STALE/.test(t), t);
+    ok('20 a tab that is behind its file is refreshed first', /new/.test(t) && !/STALE/.test(t) && s.getText() === 'new', t);
     fs.writeFileSync(file('s.txt'), 'newest'); later(2);
     await s.getBuffer().reload(); // Pulsar refreshes a tab itself
     t = textOf(await h.callTool('read', { filePath: file('s.txt') }, s));

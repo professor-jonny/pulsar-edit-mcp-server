@@ -95,9 +95,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // cancel: the client's abort signal stops the script, and no further call starts
   const cancelAfter = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   log.length = 0;
-  r = await runExecute({ code: 'await call("slow", { ms: 300 }); await call("echo", { s: "after" });' }, tools, { signal: cancelAfter(50) });
+  // 500 ms: on a busy computer the script needs more than 50 ms to get to its first call
+  r = await runExecute({ code: 'await call("slow", { ms: 1200 }); await call("echo", { s: "after" });' }, tools, { signal: cancelAfter(500) });
   ok('18 a cancel stops the script', r.isError && r.cancelled === true && /cancelled/.test(textOf(r)) && /still running/.test(textOf(r)), textOf(r));
-  await sleep(400);
+  await sleep(1000);
   ok('18b no further calls start after a cancel', !log.includes('after'), log.join());
 
   const gone = new AbortController();
