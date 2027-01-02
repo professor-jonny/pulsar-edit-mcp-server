@@ -77,7 +77,7 @@ check('8b an unmatched ( in an ERE is invalidRegex', (() => { const e = compileE
 check('8c the message carries the POSIX wording', (() => { const e = compileError(() => ere('[ab')); return !!e && /Unmatched \[/.test(e.message); })());
 check('8d a trailing backslash is invalidRegex', (() => { const e = compileError(() => bre('ab\\')); return !!e && e.code === 'invalidRegex'; })());
 check('8e a pattern that is too complex fails while matching, with the same invalidRegex code', (() => {
-  const e = compileError(() => scanLines(['a'.repeat(3000)], ere('(a|aa)+b')));
+  const e = compileError(() => scanLines(['b' + 'a'.repeat(3000)], ere('(a|aa)+b'))); // without any b the filter (R4m) says no match at once
   return !!e && e.code === 'invalidRegex' && /complex/i.test(e.message);
 })());
 check('8f a plain pattern over 5,000 lines of 60 characters scans in well under 2 seconds', (() => {

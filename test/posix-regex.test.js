@@ -147,7 +147,7 @@ for (const c of golden.cases) {
   ok('robust: (a|aa)+$ on a^60 c is a quick no-match', cat2 === null && Date.now() - t0 < 2000, (Date.now() - t0) + ' ms');
 
   let err = null;
-  try { compile('(a*)*\\1b', { extended: true }).exec('a'.repeat(25), 0); } catch (e) { err = e; }
+  try { compile('(a*)*\\1b', { extended: true, prefilter: false }).exec('a'.repeat(25), 0); } catch (e) { err = e; } // the filter (R4m) sees at once that there is no b
   ok('robust: a runaway back-reference pattern fails with RegexError "too complex", it does not hang', err instanceof RegexError && /too complex/.test(err.message), err ? err.message : 'no error');
 
   let res = null; err = null;
