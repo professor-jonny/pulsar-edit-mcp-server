@@ -44,6 +44,7 @@ function btn(panel, label) { return find(panel.element, e => e.tag === 'button' 
 function confirmButtons(panel) { return find(panel.element, e => e.tag === 'button' && (e.textContent === 'Run' || e.textContent === 'Cancel')); }
 function infoLines(panel) { return find(panel._output, e => e._cls.has('command-terminal-info')); }
 
+require('../lib/text-menu').addTextMenu = () => ({ dispose() {} }); // the right-click menu needs Pulsar: test/text-menu.test.js
 const CommandTerminalPanel = require('../lib/command-terminal-panel');
 const { confirmDestructive, revealCommandPanel, DEFAULT_TIMEOUT_MS } = require('../lib/command-confirm');
 

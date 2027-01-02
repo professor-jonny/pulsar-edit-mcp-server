@@ -13,8 +13,8 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Tools | 59 in the tool catalogue (34 on by default, 25 in groups that are off by default), plus `run-command`, `command-status`, `enable-group`, `get-repo-map`, `close-file`, `goto-focus`, `get-project-paths` and `add-project-path`, which are always available |
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 36,800 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2027-01-02 with `node test/live/tool-sizes.js`) |
-| Source | `lib/` has 79 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
-| Tests | 143 test files, 6,889 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Source | `lib/` has 84 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
+| Tests | 145 test files, 6,954 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -26,6 +26,7 @@ Recent changes worth knowing about (details in the CHANGELOG):
 - `view-panel` (group `debugging`) gives a client the text of this package's own panels.
 - Every tool and every kind of failure is counted; the stats panel has a group Other tools. `list-checkpoints` is short.
 - `get-compiler-diagnostics` with `scope:'project'` stays in one project and stops after 40 seconds.
+- The chat panel can connect to other MCP servers by address, and asks before one of their tools runs.
 - The chat panel says when a model cannot use tools, if its server tells.
 - `reload-server` (group `debugging`) loads changed server code without a Pulsar restart, after you agree in Pulsar.
 - `verify-file` checks one file in one call (structure, compiler, linter, kernel style) and shows what is new since the last git commit.
@@ -273,6 +274,10 @@ The stats panel (**Packages → MCP Server → Show Edit Stats...**) shows the s
 An LLM chat interface (when an API key is set) and a live display of tool activity from external clients. Open it with **Packages → MCP Server → Show Chat Panel** or `pulsar-edit-mcp-server:show-chat-panel`. While a reply or a tool call is running, **Cancel** takes the place of **Send**: it stops both, keeps the text received so far, and the chat can go on from there. A tool that was already running may have finished its work.
 
 - **Servers:** the row under the model list chooses the LLM server; Add, Edit and Remove manage the list. `Settings` is the endpoint and key from the package settings. Each server keeps its own API key (optional, for a local server) and model. The list is saved in `pulsar-edit-mcp-server-llm.json` in your Pulsar folder. The keys are plain text in that file, like the one in `config.cson`, so do not share it.
+- **MCP servers:** the list at the bottom connects the model to other MCP servers that are already running. Add one with a name and an address, for example `http://localhost:8080/mcp` (an older server that ends in `/sse` works too); the On/Off button turns its tools on or off, and the text beside the name says how many tools it has or why it cannot be reached. Its tools get its name in front (`Ghidra__rename_function`), so they never clash with the tools of this package.
+  - **Before one of those tools runs, the chat asks:** Allow once, Always allow (that tool of that server) or Don't allow. The approval of destructive commands of this package does not know the tools of other servers, so read what it asks. **Edit**, then **Ask again**, takes permissions back; another address forgets them too.
+  - A server that is down does not stop the chat; its tools are left out. Every tool costs room in each message, and some models refuse more than about 100 of them.
+  - The list, with any API key in plain text, is saved in `pulsar-edit-mcp-server-mcp.json` in your Pulsar folder. It is for the built-in chat only: other clients, such as Claude, have their own list.
 - **Model selector:** a searchable list fetched from the chosen server; the last model of each server is remembered across restarts.
 - **`@//` shortcuts:** type `@//` in the input to pick a named block from `shortcuts.md` in the project root; it expands into the input for editing. The file is re-read on every trigger, and created with samples if missing.
 - Text is selectable and right-click offers Copy, Cut, Paste and Select All. Only text can be pasted, not images.
@@ -317,11 +322,11 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 | After the edit | `edit-response.js`, `struct-check.js`, `style-checker.js`, `style-profile.js`, `naming-checker.js`, `lint-helpers.js`, `compiler-check.js`, `verify-file.js` |
 | Commands and programs | `batch.js`, `execute.js`, `command-jobs.js`, `job-window.js`, `git-checkpoint.js`, `preflight-save.js`, `tab-sync.js`, `scan-reader.js`, `shell-edits.js`, `shell-encoding.js`, `detached-hint.js`, `test-outcome.js` |
 | State | `edit-stats.js`, `session-notes-store.js`, `checkpoint-list.js` |
-| Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js`, `listen-local.js`, `llm-servers.js`, `server-picker.js`, `model-tools.js`, `procedures.js`, `panel-text.js` |
+| Interface | `pulsar-edit-mcp-server.js`, `chat-panel.js`, `chat-functions.js`, `command-terminal-panel.js`, `command-confirm.js`, `pulsar-edit-mcp-server-view.js`, `listen-local.js`, `llm-servers.js`, `server-picker.js`, `mcp-servers.js`, `mcp-hub.js`, `mcp-picker.js`, `node-fetch.js`, `text-menu.js`, `model-tools.js`, `procedures.js`, `panel-text.js` |
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 143 files, 6,889 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 145 files, 6,954 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 

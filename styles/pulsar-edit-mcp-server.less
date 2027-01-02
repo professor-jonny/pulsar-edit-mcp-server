@@ -110,6 +110,7 @@ atom-panel.modal.mcp-wide-modal {
 }
 
 .model-tools-note { color: @text-color-warning; font-size: 0.9em; padding: 2px 0; }
+.model-combo-empty { padding: 4px 8px; color: @text-color-warning; white-space: normal; overflow-wrap: anywhere; }
 
 .model-combo-row {
   display: flex;
@@ -121,6 +122,16 @@ atom-panel.modal.mcp-wide-modal {
 .server-picker { margin-top: 4px; }
 .server-select { flex: 1; min-width: 0; }
 .server-form   { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+
+// ---- other MCP servers (U6) ----
+.mcp-picker { margin-top: 6px; border-top: 1px solid @base-border-color; padding-top: 4px; }
+.mcp-title  { flex: 1; color: @text-color-subtle; }
+.mcp-list   { max-height: 140px; overflow-y: auto; margin: 2px 0; }
+.mcp-on-off       { flex: 0 0 auto; min-width: 32px; }
+.mcp-server-name  { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-server-state { color: @text-color-subtle; font-size: 0.9em; }
+.mcp-ask { border: 1px solid @base-border-color; border-left: 3px solid @background-color-warning; border-radius: 3px; padding: 6px; margin: 6px 0; }
+.mcp-ask-args { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9em; margin: 4px 0; padding: 4px; }
 
 .model-combo-clear {
   flex-shrink: 0;

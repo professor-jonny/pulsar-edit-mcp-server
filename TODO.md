@@ -3,12 +3,12 @@
 Last updated: 2027-01-02 (finished items removed and recorded in CHANGELOG.md).
 
 This file tracks **open work only**. Finished work is recorded in [CHANGELOG.md](CHANGELOG.md).
-Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U2, U5.
+Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U2, U5, U7.
 
 ## Current status
 
 - Version: 0.28.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 143 test files, 6889 checks, 0 failing (re-run 2027-01-02). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 145 test files, 6954 checks, 0 failing (re-run 2027-01-02). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
@@ -141,6 +141,7 @@ Diffs are already computed at edit time (`diffLines`), but only two things consu
 - [ ] **U1** (DEFERRED 2026-12-24 by PJ) Button or toggle to allow destructive edits without manual confirmation.
 - [ ] **U3** (BUILT 2026-12-24, only the live check is left) Cancel button. See CHANGELOG.md.
 - [ ] **U4** (BUILT 2026-12-24, only the live check is left) LLM server list. See CHANGELOG.md.
+- [ ] **U6** (agreed with PJ 2027-01-02) Other MCP servers in the chat panel. Step 1, servers by address with a name in front, on/off and a question before a tool runs: DONE, tried live by PJ on 2027-01-02 (a demo server, a real model, Always allow). Step 2: choose which tools of a server the model gets (a Ghidra server can have over 200). Step 3: servers by command (stdio), started hidden and ended with Pulsar; the command is shown and approved when it is added.
 
 All chat panel changes need a Pulsar package reload.
 
