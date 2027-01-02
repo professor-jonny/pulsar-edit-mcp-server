@@ -6,7 +6,7 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 
 > **Beta software**  --  tested but not production-hardened. Bug reports and suggestions are welcome.
 
-## Status (version 0.28.0)
+## Status (version 0.29.0)
 
 | | |
 |---|---|
@@ -14,12 +14,15 @@ The tools came from Ghidra, Cline and Claude Code workflows and were extended wi
 | Off by default | `checkpoints`, `debugging`, `ghidra`, `kernelChecks`, `fileAdmin`, `advancedEdit` (turn one on with `enable-group`, no restart needed) |
 | Tool definitions | about 36,800 JSON characters served by `tools/list` for the 42 tools that are on by default (measured 2027-01-02 with `node test/live/tool-sizes.js`) |
 | Source | `lib/` has 84 modules; `lib/mcp-registration.js` is about 6,300 lines and holds the handlers |
-| Tests | 145 test files, 6,954 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
+| Tests | 146 test files, 6,966 checks, 0 failing (`npm test`, or `node test/check.js` before restarting Pulsar) |
 | Open work | [TODO.md](TODO.md) (open items only) |
 | History | [CHANGELOG.md](CHANGELOG.md) |
 
 Recent changes worth knowing about (details in the CHANGELOG):
 
+- **Fixed: an open tab could be saved over newer text on disk**, after a command had changed the file. Update if you use an older version.
+- `grep-project` and regex searches are much faster in big projects.
+- The boxes of the chat panel and the Command Output panel have Paste in the right-click menu.
 - **Fixed: an edit could change the wrong lines.** The automatic retry that ignores indentation or Unicode look-alikes (`replace`, `insert`, `apply-patch`) could land on other lines when the file had arrows, box-drawing lines or zero-width characters above the match, or an earlier line that began the same. Update if you use an older version.
 - **Fixed: `restore-checkpoint` could overwrite another file** when that was the active one. It now refuses.
 - After a failed edit only the wrong field has to be sent again, and a search can be repeated by sending only what changes.
@@ -271,10 +274,10 @@ The stats panel (**Packages → MCP Server → Show Edit Stats...**) shows the s
 
 ## Chat panel
 
-An LLM chat interface (when an API key is set) and a live display of tool activity from external clients. Open it with **Packages → MCP Server → Show Chat Panel** or `pulsar-edit-mcp-server:show-chat-panel`. While a reply or a tool call is running, **Cancel** takes the place of **Send**: it stops both, keeps the text received so far, and the chat can go on from there. A tool that was already running may have finished its work.
+An LLM chat interface (when an API key is set) and a live display of tool activity from external clients. Open it with **Packages → MCP Server → Show Chat Panel** or `pulsar-edit-mcp-server:show-chat-panel`. While a reply or a tool call is running, **Cancel** takes the place of **Send**: it stops both, keeps the text received so far, and the chat can go on from there. A tool that was already running may have finished its work. When OpenRouter refuses a request with HTTP 402 because earlier requests are still being billed, the chat waits as long as the server asks (30 s if it does not say) and sends it again, up to three times; Cancel ends the wait.
 
 - **Servers:** the row under the model list chooses the LLM server; Add, Edit and Remove manage the list. `Settings` is the endpoint and key from the package settings. Each server keeps its own API key (optional, for a local server) and model. The list is saved in `pulsar-edit-mcp-server-llm.json` in your Pulsar folder. The keys are plain text in that file, like the one in `config.cson`, so do not share it.
-- **MCP servers:** the list at the bottom connects the model to other MCP servers that are already running. Add one with a name and an address, for example `http://localhost:8080/mcp` (an older server that ends in `/sse` works too); the On/Off button turns its tools on or off, and the text beside the name says how many tools it has or why it cannot be reached. Its tools get its name in front (`Ghidra__rename_function`), so they never clash with the tools of this package.
+- **MCP servers:** the list at the bottom connects the model to other MCP servers that are already running. Add one with a name and an address, for example `http://localhost:8080/mcp` (an older server that ends in `/sse` works too); the On/Off button turns its tools on or off, and the text beside the name says how many tools it has or why it cannot be reached. Its tools get its name in front (`Ghidra__rename_function`), so they never clash with the tools of this package. For Ghidra, start the bridge of GhidraMCP with `--transport streamable-http --mcp-host 127.0.0.1 --mcp-port 8081 --expose facade` and add `http://127.0.0.1:8081/mcp`; the port of the Ghidra plugin itself does not work. Its tool `ghidra_call` can run every action, also ones that change the project, so choose Allow once for it.
   - **Before one of those tools runs, the chat asks:** Allow once, Always allow (that tool of that server) or Don't allow. The approval of destructive commands of this package does not know the tools of other servers, so read what it asks. **Edit**, then **Ask again**, takes permissions back; another address forgets them too.
   - A server that is down does not stop the chat; its tools are left out. Every tool costs room in each message, and some models refuse more than about 100 of them.
   - The list, with any API key in plain text, is saved in `pulsar-edit-mcp-server-mcp.json` in your Pulsar folder. It is for the built-in chat only: other clients, such as Claude, have their own list.
@@ -326,7 +329,7 @@ Saving files under `lib/` changes nothing in the running server, and a client th
 
 ## Tests
 
-A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 145 files, 6,954 checks, 0 failing.
+A plain-Node suite with no framework. `npm test` (or `node test/run-all.js`) runs every `test/*.test.js` in its own process, prints one PASS or FAIL line per file and exits 1 on any failure; `node test/run-all.js <name-filter>` runs a subset. `node test/check.js` also checks syntax and that every module loads, and is the check to run before restarting Pulsar. A file passes only if it exits 0, prints no FAIL line and reports zero failed checks. Tests are named after the module they cover (`<module>.test.js` or `<module>.<topic>.test.js`); small related files were merged on 2026-11-19, so some files contain several blocks. Current: 146 files, 6,966 checks, 0 failing.
 
 To test a tool itself, `test/harness.js` calls it in process against a mock editor, with no HTTP and no Pulsar: `const h = require('./harness').createHarness(); await h.callTool('replace', args, mockEditor); h.close();` (see `test/harness.test.js`).
 
