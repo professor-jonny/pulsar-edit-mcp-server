@@ -3,16 +3,16 @@
 Last updated: 2027-01-03 (finished items removed and recorded in CHANGELOG.md).
 
 This file tracks **open work only**. Finished work is recorded in [CHANGELOG.md](CHANGELOG.md).
-Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U2, U5, U7, U8.
+Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G1, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U1 (dropped), U2, U3, U4, U5, U7, U8, U9.
 
 ## Current status
 
 - Version: 0.29.0
-- Tests: `npm test` (runs `node test/run-all.js`) - 146 test files, 6966 checks, 0 failing (re-run 2027-01-03). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
+- Tests: `npm test` (runs `node test/run-all.js`) - 146 test files, 6971 checks, 0 failing (re-run 2027-01-03). `node test/check.js` is the full pre-restart check: it syntax-checks every `lib/*.js` file, loads every module under `test/atom-shim.js` (a stand-in for `require('atom')`, so no Pulsar is needed) and then runs the tests; it proves syntax, imports and wiring, not editor behaviour.
 - Rule: edit repository files with the Pulsar edit tools (or a real editor), never with PowerShell `Get-Content`, `Set-Content`, `Out-File`, `Add-Content` or `>`: Windows PowerShell 5.1 corrupts every non-ASCII character in a UTF-8 file (H10, reproduced 2026-10-25).
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
-- Built, tests pass, live check by PJ still to do: the chat panel Cancel button (U3) and the LLM server list (U4). The note and mark for models without tools (U2) were seen working on 2026-12-26.
+- The note and mark for models without tools (U2) were seen working on 2026-12-26.
 - Built 2026-12-26, tests pass, loaded since the restart of 2026-12-29, a look by PJ still to do: the model list closes after a choice and a search for "no tools" finds those models (U5).
 - Built 2027-01-02, tests pass, loaded, a try by PJ still to do: Paste in the right-click menu (U7).
 
@@ -101,19 +101,14 @@ Nothing open.
 
 ## 5. Features
 
-### G1 - Git integration (HIGH)
-Checkpoint refs before `run-command` are DONE and live-verified (2026-12-23, see CHANGELOG.md). They replace the two `git add -A` items below; only the session-end commit is open.
-
-- [ ] Optional session-end commit (`mcp: session [N] end [timestamp]`) behind an `autoCommitOnFinish` config toggle, default false. The trigger point is undecided (it was first proposed on `get-edit-stats reset:true`).
-
-**If G1 lands, these are probably redundant:** G3 (session edit highlights), G4 (inline diff in chat) and G5 (disk-backed checkpoints). Do G1 first and then re-assess.
-
 ### G2 - UI snapshot tool (LOW; text mode is done, image mode is left)
 Stage 1 is the tool `view-panel` (group `debugging`, `lib/panel-text.js`, see CHANGELOG.md): text only, a fixed list of panels, no typed text, no editors, keys blanked.
 
 - [ ] **Stage 2, image mode (only if a visual bug needs it).** `capturePage` of the window or of a panel, downscaled to about 1280 px wide, JPEG by default, off by default. A picture can hold what the text mode leaves out (editors, typed text), so it needs PJ's decision first. Untested here: whether `capturePage` works from inside this package, whether the tool framework assumes `content[0].text`, and whether the chat panel and other clients render image blocks.
 
 Not proposed: capturing outside the editor window, screen recording, or driving the UI with clicks and keystrokes.
+
+**G1 is finished** (checkpoint refs before `run-command`; PJ decided on 2027-01-03 against an auto commit), so G3, G4 and G5 are probably redundant. Re-assess before building one.
 
 ### G3 - Session edit highlights (gutter) (was HIGH; likely redundant after G1)
 Persistent per-session gutter decorations showing what the LLM changed, surviving buffer reloads: soft green (added/changed, permanent), soft red (removed positions, permanent), amber (edit in progress, transient). Needs a module-level range store, an `onDidAddTextEditor` repaint hook, and a toggle in the chat bar backed by the `sessionHighlights` config key. Today only a transient 8-second highlight exists (`decorateEditedLines()`).
@@ -139,11 +134,7 @@ Diffs are already computed at edit time (`diffLines`), but only two things consu
 
 ## 6. Chat panel
 
-- [ ] **U1** (DEFERRED 2026-12-24 by PJ) Button or toggle to allow destructive edits without manual confirmation.
-- [ ] **U3** (BUILT 2026-12-24, only the live check is left) Cancel button. See CHANGELOG.md.
-- [ ] **U4** (BUILT 2026-12-24, only the live check is left) LLM server list. See CHANGELOG.md.
-- [ ] **U6** (agreed with PJ 2027-01-02) Other MCP servers in the chat panel. Step 1, servers by address with a name in front, on/off and a question before a tool runs: DONE, tried live by PJ on 2027-01-02 (a demo server and his Ghidra bridge, a real model, Always allow). Step 2: choose which tools the model gets, ours and those of a server (a Ghidra server can have over 200); it also makes every request smaller and cheaper. Step 3: servers by command (stdio), started hidden and ended with Pulsar; the command is shown and approved when it is added. Until then a Ghidra bridge must be started by hand after every PC restart: `bridge-mcp-ghidra --transport streamable-http --mcp-host 127.0.0.1 --mcp-port 8081 --expose facade`, address `http://127.0.0.1:8081/mcp` (port 8089 is the Ghidra plugin itself, not MCP).
-- [ ] **U9** (LOW, proposed 2027-01-02) A clearer message when the address is not an MCP server: now the chat shows the raw HTML of the 404. Say that no MCP server answers there and that the address usually ends in `/mcp`.
+- [ ] **U6** (agreed with PJ 2027-01-02) Other MCP servers in the chat panel. Step 1, servers by address with a name in front, on/off and a question before a tool runs: DONE, tried live by PJ on 2027-01-02 (a demo server and his Ghidra bridge, a real model, Always allow). Step 2 (choosing which tools the model gets): DROPPED by PJ on 2027-01-03. Step 3: servers by command (stdio), started hidden and ended with Pulsar; the command is shown and approved when it is added. Until then a Ghidra bridge must be started by hand after every PC restart: `bridge-mcp-ghidra --transport streamable-http --mcp-host 127.0.0.1 --mcp-port 8081 --expose facade`, address `http://127.0.0.1:8081/mcp` (port 8089 is the Ghidra plugin itself, not MCP).
 - [ ] **U10** (WAITING FOR PJ) Remove the six tools of the group `ghidra` (`list-functions`, `search-functions`, `get-function-body`, `get-xrefs`, `add-comment`, `get-function-list-with-comments`). Recommended on 2027-01-02: the chat can use the real Ghidra now. Touches `lib/mcp-registration.js`, `lib/edit-stats.js`, `GROUP_DEFS`, `lib/tool-catalogue.js`, `package.json`, README.md and the tests; the tests of repeated searches use `search-functions`.
 
 All chat panel changes need a Pulsar package reload.

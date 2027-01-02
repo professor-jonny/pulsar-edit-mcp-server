@@ -5,6 +5,11 @@
 
 - Version number only; the changes are in the entries below, down to `## Version 0.28.0`.
 
+## A clear message for an address that is no MCP server (U9, 2027-01-03)
+
+- When an address under MCP servers answers, but not as an MCP server (a refusal such as 404, a web page, other JSON), the chat says that no MCP server answers there and that the address usually ends in `/mcp`. Before, it showed the raw reply, or only `[`. A refused API key and a server error keep their own text.
+- Code: `lib/mcp-hub.js`. Tests: `test/mcp-hub.test.js`. Needs a full Pulsar restart.
+
 ## The chat tries again when OpenRouter is still billing (U8, 2027-01-03)
 
 - HTTP 402 "would exceed your available credits given your current in-flight requests" is no longer the end of a reply. The chat says that it waits, waits as long as `Retry-After` says (header or error body; 30 s if neither says) and sends the same request again, three more times at most. Cancel ends the wait. Used-up credits, other errors and a wait of more than 5 minutes are shown at once, as before.

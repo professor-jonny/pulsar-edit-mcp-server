@@ -61,6 +61,9 @@ function startServer(port = 0) {
     if (req.url === '/sse') { const t = new SSEServerTransport('/messages', res); sessions[t.sessionId] = t; await makeServer().connect(t); return; }
     if (req.url.startsWith('/messages')) { await sessions[new URL(req.url, 'http://x').searchParams.get('sessionId')].handlePostMessage(req, res); return; }
     if (req.url === '/old') { res.writeHead(405).end(); return; }
+    // U9: addresses where something answers that is no MCP server
+    const other = { '/missing': [404, 'text/html', '<!DOCTYPE html><pre>Cannot POST</pre>'], '/paid': [402, 'application/json', '{"error":"pay"}'], '/page': [200, 'text/html', '<!DOCTYPE html>hello'], '/json': [200, 'application/json', '{"ok":true}'], '/broken': [500, 'text/plain', 'it crashed'] }[req.url];
+    if (other) { res.writeHead(other[0], { 'Content-Type': other[1] }).end(other[2]); return; }
     const id = req.headers['mcp-session-id'];
     let t = id && sessions[id];
     if (!t) {
@@ -180,6 +183,19 @@ const stop = (srv) => new Promise((r) => { srv.close(r); srv.closeAllConnections
     n = await names();
     ok('31 names fit the limit of the models (64) and stay different', n.every((x) => x.length <= 64 && /^[\w-]+$/.test(x)) && new Set(n).size === n.length && n.length === 9, n.join());
     store.remove('x'.repeat(70));
+    const noteFor = async (where) => {
+      notes.length = 0;
+      store.save({ name: where, url: base + '/' + where, apiKey: '' });
+      await names();
+      store.remove(where);
+      return notes.join('|');
+    };
+    for (const [where, label] of [['missing', '31b a 404'], ['paid', '31c another refusal'], ['page', '31d a web page'], ['json', '31e other JSON']]) {
+      const note = await noteFor(where);
+      ok(label + ': says that no MCP server answers there, without the raw reply', /no MCP server answers at that address/.test(note) && /ends in \/mcp/.test(note) && !/DOCTYPE|[{<]/.test(note), note);
+    }
+    const broken = await noteFor('broken');
+    ok('31f a server error keeps its own text', /it crashed|500/.test(broken) && !/no MCP server/.test(broken), broken);
     await hub.close();
 
     // ---- the real panel
