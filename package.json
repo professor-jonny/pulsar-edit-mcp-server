@@ -48,7 +48,7 @@
     "ignore": "^7.0.5",
     "marked": "^11.2.0",
     "quickjs-emscripten": "^0.32.0",
-    "zod": "^3.25.67"
+    "zod": "^4.6.7"
   },
   "scripts": {
     "test": "node test/run-all.js",

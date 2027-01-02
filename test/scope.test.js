@@ -165,11 +165,8 @@ t('the served description names every position key', () => {
   for (const k of SCOPE_KEYS) assert.ok(d.includes(k), 'description lacks ' + k);
 });
 t('the served schema is small as JSON schema (under 450 characters)', () => {
-  let conv;
-  try { conv = require('zod-to-json-schema'); } catch (_) { return; } // not installed: size is checked live instead
-  const f = conv.zodToJsonSchema || conv.default;
-  const n = JSON.stringify(f(SCOPE_OBJECT_SCHEMA)).length;
-  assert.ok(n < 450, 'served scope schema is ' + n + ' characters');
+  const served = JSON.stringify(require('zod').z.toJSONSchema(SCOPE_OBJECT_SCHEMA)); // zod 4 makes it itself, as the SDK does
+  assert.ok(served.length < 450 && served.includes('Position hints'), 'served scope schema is ' + served.length + ' characters');
 });
 t('the framework checks scope before it flattens it, on every registration path', () => {
   const fw = fs.readFileSync(path.join(__dirname, '..', 'lib', 'tool-framework.js'), 'utf8');
