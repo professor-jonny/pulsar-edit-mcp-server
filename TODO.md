@@ -3,7 +3,7 @@
 Last updated: 2027-01-03 (finished items removed and recorded in CHANGELOG.md).
 
 This file tracks **open work only**. Finished work is recorded in [CHANGELOG.md](CHANGELOG.md).
-Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G1, G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U1 (dropped), U2, U3, U4, U5, U7, U8, U9.
+Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, ...) are stable so they can be referenced in issues and pull requests. The IDs of finished items are not reused: R1, R2a, R2b, R2c, R2d, R2e, R2f, R2g, R2h, R2i, all of R3 except R3h, R4e, R4g, R4i, R4j, R4k, R4m, F1, F2, F3, F4, I1, I2, I3, I4, I5, S1, S2, S4, S5, S6, S7, S8, G1, G2 (image mode dropped), G4 (dropped), G8, G9 (dropped), G10, H7, H10, H11, H14, H15, H16, H18, H19, B12, XW1 to XW5, XW7 to XW14, XW16 to XW26, XW6, U1 (dropped), U2, U3, U4, U5, U7, U8, U9.
 
 ## Current status
 
@@ -13,8 +13,6 @@ Every item below is **not started** unless marked otherwise. Item IDs (R3h, F1, 
 - `replace` is the edit tool going forward. `str_replace` was **removed on 2026-11-13**: no alias, no redirect and no stats (a call to it is an unknown tool; see CHANGELOG.md). `replace` reached parity on 2026-10-17.
 - The shared match engine (`lib/match-engine.js`) is used by `insert`, `delete`, `read`, `replace`, `replace-function-body` and the hunk rescue in `apply-patch`. `replace-all` uses the shared span pathway (`lib/edit-match.js`, `lib/replace-all-plan.js`). `sed` runs `lib/sed-tool.js` (on `lib/sed-parse.js` and `lib/sed-run.js`) and takes its scope from `resolveScope` in `lib/match-engine.js`.
 - The note and mark for models without tools (U2) were seen working on 2026-12-26.
-- Built 2026-12-26, tests pass, loaded since the restart of 2026-12-29, a look by PJ still to do: the model list closes after a choice and a search for "no tools" finds those models (U5).
-- Built 2027-01-02, tests pass, loaded, a try by PJ still to do: Paste in the right-click menu (U7).
 
 ## Working on this project
 
@@ -101,26 +99,16 @@ Nothing open.
 
 ## 5. Features
 
-### G2 - UI snapshot tool (LOW; text mode is done, image mode is left)
-Stage 1 is the tool `view-panel` (group `debugging`, `lib/panel-text.js`, see CHANGELOG.md): text only, a fixed list of panels, no typed text, no editors, keys blanked.
+**G1 is finished** (checkpoint refs before `run-command`; PJ decided on 2027-01-03 against an auto commit), and G3 and G5 stay. Diffs go in the Command Output panel, not in the chat (PJ, 2027-01-03).
 
-- [ ] **Stage 2, image mode (only if a visual bug needs it).** `capturePage` of the window or of a panel, downscaled to about 1280 px wide, JPEG by default, off by default. A picture can hold what the text mode leaves out (editors, typed text), so it needs PJ's decision first. Untested here: whether `capturePage` works from inside this package, whether the tool framework assumes `content[0].text`, and whether the chat panel and other clients render image blocks.
+### G3 - Session edit highlights (gutter) (was HIGH; git-diff covers part of it in a git repository)
+Persistent per-session gutter decorations showing what the LLM changed, surviving buffer reloads: soft green (added/changed, permanent), soft red (removed positions, permanent), amber (edit in progress, transient). Files edited without a tab must be painted when they are opened later. Needs a module-level range store, an `onDidAddTextEditor` repaint hook, and a toggle in the chat bar backed by the `sessionHighlights` config key. Today only a transient 8-second highlight exists (`decorateEditedLines()`), and only for a file that has a tab.
 
-Not proposed: capturing outside the editor window, screen recording, or driving the UI with clicks and keystrokes.
-
-**G1 is finished** (checkpoint refs before `run-command`; PJ decided on 2027-01-03 against an auto commit), so G3, G4 and G5 are probably redundant. Re-assess before building one.
-
-### G3 - Session edit highlights (gutter) (was HIGH; likely redundant after G1)
-Persistent per-session gutter decorations showing what the LLM changed, surviving buffer reloads: soft green (added/changed, permanent), soft red (removed positions, permanent), amber (edit in progress, transient). Needs a module-level range store, an `onDidAddTextEditor` repaint hook, and a toggle in the chat bar backed by the `sessionHighlights` config key. Today only a transient 8-second highlight exists (`decorateEditedLines()`).
-
-### G4 - Inline diff in chat panel (MEDIUM; likely redundant after G1)
-Collapsible `+N -N` block after each edit. The `diff` library is already imported. Touches `chat-functions.js` and `chat-panel.js`; needs a Pulsar reload.
-
-### G5 - Disk-backed checkpoints (LOW; likely redundant after G1)
-`checkpoint-to-disk` / `restore-from-disk`: snapshot = file path + text stored in `.mcp-checkpoints/<name>-<timestamp>.json`. In-memory checkpoints stay as the fast fallback.
+### G5 - Disk-backed checkpoints (LOW)
+`checkpoint-to-disk` / `restore-from-disk`: snapshot = file path + text stored in `.mcp-checkpoints/<name>-<timestamp>.json`, so that a checkpoint survives a restart. Git snapshots cover only `run-command` in a git repository. In-memory checkpoints stay as the fast fallback.
 
 ### G6 - Show edit diffs in the Command Output panel (MEDIUM)
-Diffs are already computed at edit time (`diffLines`), but only two things consume them: `decorateEditedLines()` (a transient gutter highlight) and `apply-patch`'s dry-run snippet. `CommandTerminalPanel.appendOutput(text, type)` already takes a line type, so diff lines could reuse it, but the stylesheet needs new `.command-terminal-diff-*` rules. Decide first: which edits emit a diff (every commit or only dry-runs), which panel gets it (Command Output, chat, or both), and whether to hook `ctx.commit()` so every framework tool gets it for free. Overlaps with G4 and G12.
+Diffs are already computed at edit time (`diffLines`), but only two things consume them: `decorateEditedLines()` (a transient gutter highlight) and `apply-patch`'s dry-run snippet. `CommandTerminalPanel.appendOutput(text, type)` already takes a line type, so diff lines could reuse it, but the stylesheet needs new `.command-terminal-diff-*` rules. Decide first: which edits emit a diff (every commit or only dry-runs), and whether to hook `ctx.commit()` so every framework tool gets it for free. Overlaps with G12.
 
 ### G7 - Post-edit structural integrity checks
 - [ ] **Tier 2:** token-stream state machine (about 15 token types, no AST): missing `break` in a switch, keyword not followed by a brace, unreachable code after `return`, duplicate `case` values. Not started (`struct-check.js` has no such checks).
@@ -128,7 +116,7 @@ Diffs are already computed at edit time (`diffLines`), but only two things consu
 ### Smaller features
 
 - [ ] **G11** (LOW) Auto-close files that MCP opened and that were not open before the session started.
-- [ ] **G12** (LOW-MEDIUM) Better diff tool: side-by-side, syntax-highlighted or collapsible hunks, in the chat panel or a dedicated pane. Overlaps with G4 and G6.
+- [ ] **G12** (LOW-MEDIUM) Better diff tool: side-by-side, syntax-highlighted or collapsible hunks, in the Command Output panel, not in the chat. Overlaps with G6.
 
 ---
 
